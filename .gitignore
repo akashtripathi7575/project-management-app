@@ -1,0 +1,15 @@
+# React Router v7 generated types
+.react-router/
+
+# dependencies
+node_modules
+
+# env files
+.env
+.env.local
+
+# build
+dist
+build
+.vite
+.cache
