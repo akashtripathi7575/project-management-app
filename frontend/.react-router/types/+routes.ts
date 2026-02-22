@@ -29,12 +29,15 @@ type Pages = {
   "/verify-email": {
     params: {};
   };
+  "/dashboard": {
+    params: {};
+  };
 };
 
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email";
+    page: "/" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard";
   };
   "routes/root/home.tsx": {
     id: "routes/root/home";
@@ -64,6 +67,14 @@ type RouteFiles = {
     id: "routes/auth/verify-email";
     page: "/verify-email";
   };
+  "routes/dashboard/dashboard-layout.tsx": {
+    id: "routes/dashboard/dashboard-layout";
+    page: "/dashboard";
+  };
+  "routes/dashboard/dashboard.tsx": {
+    id: "routes/dashboard/dashboard";
+    page: "/dashboard";
+  };
 };
 
 type RouteModules = {
@@ -75,4 +86,6 @@ type RouteModules = {
   "routes/auth/forgot-password": typeof import("./app/routes/auth/forgot-password.tsx");
   "routes/auth/reset-password": typeof import("./app/routes/auth/reset-password.tsx");
   "routes/auth/verify-email": typeof import("./app/routes/auth/verify-email.tsx");
+  "routes/dashboard/dashboard-layout": typeof import("./app/routes/dashboard/dashboard-layout.tsx");
+  "routes/dashboard/dashboard": typeof import("./app/routes/dashboard/dashboard.tsx");
 };

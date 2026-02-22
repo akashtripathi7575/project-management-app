@@ -1,7 +1,6 @@
 import React from "react";
 import { Navigate, Outlet } from "react-router";
 import { useAuth } from "@/provider/auth-context";
-import { is } from "zod/v4/locales";
 
 const AuthLayout = () => {
   const { isAuthenticated, isLoading } = useAuth();

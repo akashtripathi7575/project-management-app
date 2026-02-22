@@ -1,4 +1,4 @@
-import arcjet, { shield, detectBot, tokenBucket } from "@arcjet/node";
+import arcjet, { shield, detectBot, tokenBucket, validateEmail } from "@arcjet/node";
 import { isSpoofedBot } from "@arcjet/inspect";
 
 
@@ -11,15 +11,17 @@ const aj = arcjet({
     shield({ mode: "LIVE" }),
     // Create a bot detection rule
     detectBot({
-      mode: "LIVE", // Blocks requests. Use "DRY_RUN" to log only
-      // Block all bots except the following
+      mode: "DRY_RUN", // Set to "LIVE" in production
       allow: [
-        "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc
-        // Uncomment to allow these other common bot categories
-        // See the full list at https://arcjet.com/bot-list
-        //"CATEGORY:MONITOR", // Uptime monitoring services
-        //"CATEGORY:PREVIEW", // Link previews e.g. Slack, Discord
+        "CATEGORY:SEARCH_ENGINE",
+        //"CATEGORY:MONITOR",
+        //"CATEGORY:PREVIEW",
       ],
+    }),
+    validateEmail({
+      mode: "LIVE", // will block requests. Use "DRY_RUN" to log only
+      // block disposable, invalid, and email addresses with no MX records
+      deny: ["DISPOSABLE", "INVALID", "NO_MX_RECORDS"],
     }),
     // Create a token bucket rate limit. Other algorithms are supported.
     tokenBucket({
@@ -33,3 +35,5 @@ const aj = arcjet({
     }),
   ],
 });
+
+export default aj;

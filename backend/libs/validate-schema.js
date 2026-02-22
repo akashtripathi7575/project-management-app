@@ -24,4 +24,28 @@ const loginSchema = z.object({
     .max(64, "Password must be at most 64 characters"),
 });
 
-export { registerSchema, loginSchema };
+const verifyEmailSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .email("Invalid email address"),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Reset token is required"),
+  newPassword: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(64, "Password must be at most 64 characters"),
+});
+
+export {
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+};

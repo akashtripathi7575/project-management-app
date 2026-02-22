@@ -26,10 +26,26 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
+    verificationToken: {
+        type: String,
+        select: false,
+    },
+    verificationTokenExpires: {
+        type: Date,
+        select: false,
+    },
+    resetPasswordToken: {
+        type: String,
+        select: false,
+    },
+    resetPasswordExpires: {
+        type: Date,
+        select: false,
+    },
     lastLogin: {
         type: Date,
     },
-    'is2FAEnabled': {
+    is2FAEnabled: {
         type: Boolean,
         default: false,
     },

@@ -6,13 +6,14 @@ import { CardHeader, Card,  CardTitle, CardDescription, CardContent, CardFooter 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useSignUpMutation } from "@/hooks/use-auth";
 import { toast } from "sonner";
 
  export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
 const SignUp = () => {
+  const navigate = useNavigate();
   const form = useForm<SignUpFormData>({
     resolver: zodResolver(SignUpSchema),
       defaultValues: {
@@ -28,7 +29,10 @@ const SignUp = () => {
   const handleOnSubmit = (values: SignUpFormData) => {
     mutate(values, {
       onSuccess: () => {
-        toast.success("Account created successfully! Please sign in.");
+        toast.success("Account created! Please check your email to verify your account.");
+
+        form.reset();
+        navigate("/sign-in");
       },
       onError: (error: any) => {
         const errorMessage = error?.response?.data?.message || "An error occurred during sign up.";

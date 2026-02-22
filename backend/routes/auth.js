@@ -1,26 +1,50 @@
 import express from "express";
-import zod from "zod";
 import { validateRequest } from "zod-express-middleware";
-import { registerSchema, loginSchema } from "../libs/validate-schema.js";
-import { registerUser, loginUser } from "../controllers/auth-controller.js";
+import {
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "../libs/validate-schema.js";
+import {
+  registerUser,
+  loginUser,
+  verifyEmail,
+  forgotPassword,
+  resetPassword,
+} from "../controllers/auth-controller.js";
 
 const router = express.Router();
 
 router.post(
   "/register",
-  validateRequest({
-    body: registerSchema,
-  }),
-
+  validateRequest({ body: registerSchema }),
   registerUser,
 );
+
 router.post(
   "/login",
-  validateRequest({
-    body: loginSchema,
-  }),
-
+  validateRequest({ body: loginSchema }),
   loginUser,
+);
+
+router.post(
+  "/verify-email",
+  validateRequest({ body: verifyEmailSchema }),
+  verifyEmail,
+);
+
+router.post(
+  "/forgot-password",
+  validateRequest({ body: forgotPasswordSchema }),
+  forgotPassword,
+);
+
+router.post(
+  "/reset-password",
+  validateRequest({ body: resetPasswordSchema }),
+  resetPassword,
 );
 
 export default router;

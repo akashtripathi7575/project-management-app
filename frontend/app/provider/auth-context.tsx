@@ -1,49 +1,85 @@
 import type { User } from "@/types";
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useCallback, useEffect, useState } from "react";
+import { fetchData } from "@/lib/fetch-util";
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-    logout: () => Promise<void>;
+  login: (token: string, user: User) => void;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-    const login = async (email: string, password: string) => {
-        console.log(email, password);
+  // Restore session from localStorage on mount
+  useEffect(() => {
+    const restoreSession = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const data = await fetchData<{ user: User }>("/user/profile");
+        setUser(data.user);
+      } catch {
+        // Token invalid or expired — clear it
+        localStorage.removeItem("token");
+      } finally {
+        setIsLoading(false);
+      }
     };
 
-    const logout = async () => {
-        console.log("logout");
+    restoreSession();
+  }, []);
+
+  // Listen for forced logout (401 from API interceptor)
+  useEffect(() => {
+    const handleForceLogout = () => {
+      localStorage.removeItem("token");
+      setUser(null);
     };
 
-  const values = {
+    window.addEventListener("Force-logout", handleForceLogout);
+    return () => window.removeEventListener("Force-logout", handleForceLogout);
+  }, []);
+
+  const login = useCallback((token: string, userData: User) => {
+    localStorage.setItem("token", token);
+    setUser(userData);
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem("token");
+    setUser(null);
+  }, []);
+
+  const values: AuthContextType = {
     user,
-    isAuthenticated,
+    isAuthenticated: !!user,
     isLoading,
-    login, 
+    login,
     logout,
   };
 
-    return (
-      <AuthContext.Provider value={values}>
-        {children}
-      </AuthContext.Provider>
-    );
-  };
+  return (
+    <AuthContext.Provider value={values}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
 
-  export const useAuth = () => {
-    const context = useContext(AuthContext);
+export const useAuth = () => {
+  const context = useContext(AuthContext);
 
-    if(!context) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
-    return context;
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
   }
+  return context;
+};

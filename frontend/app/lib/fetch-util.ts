@@ -21,7 +21,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      window.dispatchEvent(new Event(" Force-logout"));
+      window.dispatchEvent(new Event("Force-logout"));
     }
     return Promise.reject(error);
   },
