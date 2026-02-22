@@ -1,9 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { Navigate, Outlet } from "react-router";
 import { useAuth } from "@/provider/auth-context";
+import { SidebarComponent } from "@/components/layout/sidebar-component";
+import { Header } from "@/components/layout/header";
+import type { Workspace } from "@/types";
 
 const DashboardLayout = () => {
-  const { isAuthenticated, isLoading, user, logout } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+  const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
+  const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
 
   if (isLoading) {
     return (
@@ -18,24 +23,18 @@ const DashboardLayout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-muted/40">
-      <header className="border-b bg-background">
-        <div className="container mx-auto flex items-center justify-between h-16 px-4">
-          <h1 className="text-xl font-bold">FlowDesk</h1>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">{user?.name}</span>
-            <button
-              onClick={logout}
-              className="text-sm text-red-600 hover:underline"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="container mx-auto p-4">
-        <Outlet />
-      </main>
+    <div className="flex min-h-screen">
+      <SidebarComponent currentWorkspace={currentWorkspace} />
+      <div className="flex-1 flex flex-col">
+        <Header
+          onWorkspaceSelected={(ws) => setCurrentWorkspace(ws)}
+          selectedWorkspace={currentWorkspace}
+          onCreateWorkspace={() => setIsCreatingWorkspace(true)}
+        />
+        <main className="flex-1 p-4 md:p-6 bg-muted/40">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 };
