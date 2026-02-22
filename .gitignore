@@ -1,6 +1,6 @@
 # React Router v7 generated types
 .react-router/
-
+/node_modules
 # dependencies
 node_modules
 
