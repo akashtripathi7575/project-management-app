@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+const workspaceColorSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/,
+    "Workspace color must be a valid hex color",
+  );
+
 const registerSchema = z.object({
   name: z
     .string()
@@ -42,10 +50,52 @@ const resetPasswordSchema = z.object({
     .max(64, "Password must be at most 64 characters"),
 });
 
+const createWorkspaceSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Workspace name must be at least 2 characters")
+    .max(80, "Workspace name must be at most 80 characters"),
+  description: z
+    .string()
+    .trim()
+    .max(500, "Workspace description must be at most 500 characters")
+    .optional(),
+  color: workspaceColorSchema.optional(),
+});
+
+const updateWorkspaceSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Workspace name must be at least 2 characters")
+      .max(80, "Workspace name must be at most 80 characters")
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(500, "Workspace description must be at most 500 characters")
+      .optional(),
+    color: workspaceColorSchema.optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one workspace field is required",
+  });
+
+const workspaceIdParamSchema = z.object({
+  workspaceId: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid workspace ID"),
+});
+
 export {
   registerSchema,
   loginSchema,
   verifyEmailSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  createWorkspaceSchema,
+  updateWorkspaceSchema,
+  workspaceIdParamSchema,
 };
