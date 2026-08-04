@@ -49,17 +49,17 @@ const SignUp = () => {
   };
 
   return (
-      <Card className="w-full gap-5 border-0 bg-transparent shadow-none">
+      <Card className="w-full gap-3 border-0 bg-transparent shadow-none">
         <CardHeader className="px-0">
-          <CardTitle className="text-3xl font-bold tracking-tight">
-            Create an account 
+          <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Create an account
           </CardTitle>
           <CardDescription className="leading-6">Create your account and start organizing work.</CardDescription>
         </CardHeader>
         <CardContent className="px-0">
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">
+            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-3">
               <FormField
                 control={form.control}
                 name="name"
@@ -67,7 +67,7 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input className="h-11" type="text" autoComplete="name" placeholder="John Doe" {...field} />
+                      <Input className="h-10" type="text" autoComplete="name" placeholder="John Doe" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -79,7 +79,7 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Email Address</FormLabel>
                     <FormControl>
-                      <Input className="h-11" type="email" autoComplete="email" placeholder="you@example.com" {...field} />
+                      <Input className="h-10" type="email" autoComplete="email" placeholder="you@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -91,7 +91,7 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <PasswordInput autoComplete="new-password" placeholder="At least 8 characters" {...field} />
+                      <PasswordInput className="h-10" autoComplete="new-password" placeholder="At least 8 characters" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -103,16 +103,16 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Confirm Password</FormLabel>
                     <FormControl>
-                      <PasswordInput autoComplete="new-password" placeholder="Repeat your password" {...field} />
+                      <PasswordInput className="h-10" autoComplete="new-password" placeholder="Repeat your password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
-                <Button type="submit" className="h-11 w-full bg-blue-600 hover:bg-blue-700" disabled={isPending}>{isPending ? "Creating account..." : "Sign Up"}</Button>
+                <Button type="submit" className="h-10 w-full bg-blue-600 hover:bg-blue-700" disabled={isPending}>{isPending ? "Creating account..." : "Sign Up"}</Button>
               </form>
           </Form>
 
-          <CardFooter className="mt-5 flex items-center justify-center px-0">
+          <CardFooter className="mt-3 flex items-center justify-center px-0">
             <div className="flex items-center justify-center">
             <p className="text-sm text-muted-foreground">Already have an account? <Link className="font-medium text-blue-600 hover:underline" to={`/sign-in?redirect=${encodeURIComponent(redirectTo)}`}>Sign in</Link></p>
             </div>
