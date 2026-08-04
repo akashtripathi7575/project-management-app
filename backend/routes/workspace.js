@@ -15,6 +15,7 @@ import {
   revokeWorkspaceInvitation,
   updateWorkspaceMemberRole,
 } from "../controllers/workspace-collaboration-controller.js";
+import { createProject, listProjects } from "../controllers/project-controller.js";
 import {
   createWorkspaceInvitationSchema,
   createWorkspaceSchema,
@@ -23,11 +24,14 @@ import {
   updateWorkspaceMemberRoleSchema,
   workspaceIdParamSchema,
   workspaceMemberIdParamSchema,
+  createProjectSchema,
+  projectListQuerySchema,
 } from "../libs/validate-schema.js";
 import authenticate from "../middleware/auth.js";
 import {
   loadWorkspace,
   requireWorkspaceAdmin,
+  requireWorkspaceContentManager,
   requireWorkspaceMember,
   requireWorkspaceOwner,
 } from "../middleware/workspace-auth.js";
@@ -42,6 +46,24 @@ router.post(
 );
 
 router.get("/", authenticate, getWorkspaces);
+
+router.post(
+  "/:workspaceId/projects",
+  authenticate,
+  validateRequest({ params: workspaceIdParamSchema, body: createProjectSchema }),
+  loadWorkspace,
+  requireWorkspaceContentManager,
+  createProject,
+);
+
+router.get(
+  "/:workspaceId/projects",
+  authenticate,
+  validateRequest({ params: workspaceIdParamSchema, query: projectListQuerySchema }),
+  loadWorkspace,
+  requireWorkspaceMember,
+  listProjects,
+);
 
 router.get(
   "/:workspaceId/members",

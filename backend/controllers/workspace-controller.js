@@ -1,5 +1,6 @@
 import Workspace from "../models/workspace.js";
 import WorkspaceInvitation from "../models/workspace-invitation.js";
+import Project from "../models/project.js";
 
 const workspaceUserPopulation = [
   { path: "owner", select: "name email profilePicture" },
@@ -107,6 +108,7 @@ const deleteWorkspace = async (req, res) => {
   try {
     await req.workspace.deleteOne();
     await WorkspaceInvitation.deleteMany({ workspace: req.workspace._id });
+    await Project.deleteMany({ workspace: req.workspace._id });
     res.status(200).json({ message: "Workspace deleted successfully." });
   } catch (error) {
     console.error("Delete workspace error:", error);

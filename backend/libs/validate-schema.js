@@ -8,6 +8,35 @@ const workspaceColorSchema = z
     "Workspace color must be a valid hex color",
   );
 
+const projectStatusSchema = z.enum(["active", "on-hold", "completed", "archived"]);
+const projectDeadlineSchema = z
+  .string()
+  .datetime({ offset: true, message: "Deadline must be a valid ISO date" });
+const projectFieldsSchema = {
+  name: z.string().trim().min(2, "Project name must be at least 2 characters").max(100, "Project name must be at most 100 characters"),
+  description: z.string().trim().max(1000, "Project description must be at most 1000 characters").optional(),
+  status: projectStatusSchema.optional(),
+  deadline: projectDeadlineSchema.nullable().optional(),
+  color: workspaceColorSchema.optional(),
+};
+
+const createProjectSchema = z.object(projectFieldsSchema).strict();
+const updateProjectSchema = z
+  .object({ ...projectFieldsSchema, name: projectFieldsSchema.name.optional() })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, { message: "At least one project field is required" });
+
+const projectIdParamSchema = z.object({
+  projectId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid project ID"),
+});
+
+const projectListQuerySchema = z.object({
+  status: projectStatusSchema.optional(),
+  search: z.string().trim().max(100).optional(),
+  sort: z.enum(["created", "deadline"]).optional(),
+  order: z.enum(["asc", "desc"]).optional(),
+});
+
 const registerSchema = z.object({
   name: z
     .string()
@@ -132,4 +161,8 @@ export {
   invitationTokenParamSchema,
   updateWorkspaceMemberRoleSchema,
   workspaceMemberIdParamSchema,
+  createProjectSchema,
+  updateProjectSchema,
+  projectIdParamSchema,
+  projectListQuerySchema,
 };

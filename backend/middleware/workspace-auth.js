@@ -8,6 +8,10 @@ const WORKSPACE_PERMISSIONS = Object.freeze({
     manageMembers: true,
     manageSettings: true,
     deleteWorkspace: true,
+    readProjects: true,
+    createProjects: true,
+    updateProjects: true,
+    deleteProjects: true,
   }),
   admin: Object.freeze({
     read: true,
@@ -15,6 +19,10 @@ const WORKSPACE_PERMISSIONS = Object.freeze({
     manageMembers: true,
     manageSettings: true,
     deleteWorkspace: false,
+    readProjects: true,
+    createProjects: true,
+    updateProjects: true,
+    deleteProjects: true,
   }),
   member: Object.freeze({
     read: true,
@@ -22,6 +30,10 @@ const WORKSPACE_PERMISSIONS = Object.freeze({
     manageMembers: false,
     manageSettings: false,
     deleteWorkspace: false,
+    readProjects: true,
+    createProjects: true,
+    updateProjects: true,
+    deleteProjects: false,
   }),
   viewer: Object.freeze({
     read: true,
@@ -29,6 +41,10 @@ const WORKSPACE_PERMISSIONS = Object.freeze({
     manageMembers: false,
     manageSettings: false,
     deleteWorkspace: false,
+    readProjects: true,
+    createProjects: false,
+    updateProjects: false,
+    deleteProjects: false,
   }),
 });
 
@@ -121,6 +137,7 @@ const requireWorkspaceRoles = (allowedRoles) => (req, res, next) => {
 
 const requireWorkspaceMember = requireWorkspaceRoles(WORKSPACE_ROLES);
 const requireWorkspaceAdmin = requireWorkspaceRoles(["owner", "admin"]);
+const requireWorkspaceContentManager = requireWorkspaceRoles(["owner", "admin", "member"]);
 const requireWorkspaceOwner = requireWorkspaceRoles(["owner"]);
 
 export {
@@ -135,6 +152,7 @@ export {
   idsMatch,
   loadWorkspace,
   requireWorkspaceAdmin,
+  requireWorkspaceContentManager,
   requireWorkspaceMember,
   requireWorkspaceOwner,
   requireWorkspaceRoles,
