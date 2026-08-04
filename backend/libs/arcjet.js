@@ -2,7 +2,7 @@ import arcjet, { shield, detectBot, tokenBucket, validateEmail } from "@arcjet/n
 import { isSpoofedBot } from "@arcjet/inspect";
 
 
-const aj = arcjet({
+const arcjetClient = arcjet({
   // Get your site key from https://app.arcjet.com and set it as an environment
   // variable rather than hard coding.
   key: process.env.ARCJET_KEY,
@@ -35,5 +35,11 @@ const aj = arcjet({
     }),
   ],
 });
+
+// Keep the security client behind a small adapter so authentication can be
+// tested without making network requests to Arcjet.
+const aj = {
+  protect: (...args) => arcjetClient.protect(...args),
+};
 
 export default aj;

@@ -1,12 +1,16 @@
 import { Resend } from "resend";
-import dotenv from "dotenv";
 
-dotenv.config();
+const getResendClient = () => {
+  if (!process.env.RESEND_API) {
+    throw new Error("RESEND_API is not configured.");
+  }
 
-const resend = new Resend(process.env.RESEND_API);
+  return new Resend(process.env.RESEND_API);
+};
 
 export const sendVerificationEmail = async (email, verificationToken) => {
   try {
+    const resend = getResendClient();
     const verifyUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
 
     const { data, error } = await resend.emails.send({
@@ -37,6 +41,7 @@ export const sendVerificationEmail = async (email, verificationToken) => {
 
 export const sendResetPasswordEmail = async (email, resetToken) => {
   try {
+    const resend = getResendClient();
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
     const { data, error } = await resend.emails.send({
