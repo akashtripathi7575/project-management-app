@@ -25,7 +25,7 @@ const navItems = [
     title: "Workspaces",
     href: "/dashboard/workspaces",
     icon: FolderOpen,
-    available: false,
+    available: true,
   },
   {
     title: "My Tasks",
@@ -124,7 +124,7 @@ export const SidebarComponent = ({
             <NavLink
               key={item.href}
               to={item.href}
-              end
+              end={item.href === "/dashboard"}
               title={isCollapsed ? item.title : undefined}
               className={({ isActive }) =>
                 cn(

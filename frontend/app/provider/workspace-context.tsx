@@ -35,6 +35,7 @@ interface WorkspaceContextValue {
   error: unknown;
   selectWorkspace: (workspace: Workspace | string) => void;
   handleWorkspaceDeleted: (workspaceId: string) => void;
+  retryWorkspaces: () => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | undefined>(
@@ -120,6 +121,9 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
       error: workspacesQuery.error,
       selectWorkspace,
       handleWorkspaceDeleted,
+      retryWorkspaces: () => {
+        void workspacesQuery.refetch();
+      },
     }),
     [
       handleWorkspaceDeleted,
