@@ -72,7 +72,7 @@ export function KanbanBoard({ projectId, workspace, role, userId }: { projectId:
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const filters = useMemo(() => ({ search, priority }), [priority, search]);
-  const query = useProjectTasksQuery(projectId, filters);
+  const query = useProjectTasksQuery(projectId, workspace._id, filters);
   const moveMutation = useMoveTaskMutation(projectId, workspace._id);
   const deleteMutation = useDeleteTaskMutation(projectId, workspace._id);
   const tasks = query.data?.tasks ?? [];

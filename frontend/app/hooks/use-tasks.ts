@@ -5,13 +5,13 @@ import type { Task } from "@/types";
 
 export const taskKeys = {
   all: ["tasks"] as const,
-  project: (projectId: string) => [...taskKeys.all, "project", projectId] as const,
-  list: (projectId: string, filters: TaskFilters) => [...taskKeys.project(projectId), filters] as const,
+  project: (workspaceId: string, projectId: string) => [...taskKeys.all, "workspace", workspaceId, "project", projectId] as const,
+  list: (workspaceId: string, projectId: string, filters: TaskFilters) => [...taskKeys.project(workspaceId, projectId), filters] as const,
   mine: (workspaceId: string, filters: TaskFilters) => [...taskKeys.all, "mine", workspaceId, filters] as const,
   detail: (taskId: string) => [...taskKeys.all, "detail", taskId] as const,
 };
-export const useProjectTasksQuery = (projectId?: string, filters: TaskFilters = {}) => useQuery({
-  queryKey: taskKeys.list(projectId ?? "", filters), queryFn: () => taskApi.listProject(projectId!, filters), enabled: Boolean(projectId),
+export const useProjectTasksQuery = (projectId?: string, workspaceId?: string, filters: TaskFilters = {}) => useQuery({
+  queryKey: taskKeys.list(workspaceId ?? "", projectId ?? "", filters), queryFn: () => taskApi.listProject(projectId!, filters), enabled: Boolean(projectId && workspaceId),
 });
 export const useTaskQuery = (taskId?: string) => useQuery({
   queryKey: taskKeys.detail(taskId ?? ""), queryFn: () => taskApi.get(taskId!), enabled: Boolean(taskId),
@@ -20,7 +20,7 @@ export const useMyTasksQuery = (workspaceId?: string | null, filters: TaskFilter
   queryKey: taskKeys.mine(workspaceId ?? "", filters), queryFn: () => taskApi.listMine(workspaceId!, filters), enabled: Boolean(workspaceId),
 });
 const invalidateTaskContext = (queryClient: ReturnType<typeof useQueryClient>, projectId: string, workspaceId?: string) => {
-  void queryClient.invalidateQueries({ queryKey: taskKeys.project(projectId) });
+  void queryClient.invalidateQueries({ queryKey: taskKeys.project(workspaceId ?? "", projectId) });
   void queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
   if (workspaceId) void queryClient.invalidateQueries({ queryKey: [...taskKeys.all, "mine", workspaceId] });
 };
@@ -29,7 +29,7 @@ export const useTaskCollaboration = (taskId: string, projectId?: string, workspa
   const queryClient = useQueryClient();
   const refreshTask = () => {
     void queryClient.invalidateQueries({ queryKey: taskKeys.detail(taskId) });
-    if (projectId) void queryClient.invalidateQueries({ queryKey: taskKeys.project(projectId) });
+    if (projectId && workspaceId) void queryClient.invalidateQueries({ queryKey: taskKeys.project(workspaceId, projectId) });
     if (workspaceId) void queryClient.invalidateQueries({ queryKey: [...taskKeys.all, "mine", workspaceId] });
   };
   const refreshComments = () => void queryClient.invalidateQueries({ queryKey: [...taskKeys.detail(taskId), "comments"] });
@@ -62,10 +62,10 @@ export const useMoveTaskMutation = (projectId: string, workspaceId?: string) => 
     mutationFn: ({ taskId, input }: { taskId: string; input: MoveTaskInput; optimistic: Pick<Task, "status" | "order"> }) => taskApi.move(taskId, input),
     onMutate: async ({ taskId, optimistic }) => {
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: taskKeys.project(projectId) }),
+        queryClient.cancelQueries({ queryKey: taskKeys.project(workspaceId ?? "", projectId) }),
         workspaceId ? queryClient.cancelQueries({ queryKey: [...taskKeys.all, "mine", workspaceId] }) : Promise.resolve(),
       ]);
-      const projectSnapshots = queryClient.getQueriesData<TasksResponse>({ queryKey: taskKeys.project(projectId) });
+      const projectSnapshots = queryClient.getQueriesData<TasksResponse>({ queryKey: taskKeys.project(workspaceId ?? "", projectId) });
       const mineSnapshots = workspaceId ? queryClient.getQueriesData<TasksResponse>({ queryKey: [...taskKeys.all, "mine", workspaceId] }) : [];
       const detailSnapshot = queryClient.getQueryData<{ task: Task }>(taskKeys.detail(taskId));
       const optimisticReplace = (data: TasksResponse | undefined) => data ? { ...data, tasks: data.tasks.map((task) => task._id === taskId ? { ...task, ...optimistic } : task) } : data;
@@ -80,7 +80,7 @@ export const useMoveTaskMutation = (projectId: string, workspaceId?: string) => 
       if (context?.detailSnapshot) queryClient.setQueryData(taskKeys.detail(taskId), context.detailSnapshot);
     },
     onSuccess: ({ task }) => {
-      for (const [key, data] of queryClient.getQueriesData<TasksResponse>({ queryKey: taskKeys.project(projectId) })) queryClient.setQueryData(key, replaceTask(data, task));
+      for (const [key, data] of queryClient.getQueriesData<TasksResponse>({ queryKey: taskKeys.project(workspaceId ?? "", projectId) })) queryClient.setQueryData(key, replaceTask(data, task));
       if (workspaceId) for (const [key, data] of queryClient.getQueriesData<TasksResponse>({ queryKey: [...taskKeys.all, "mine", workspaceId] })) queryClient.setQueryData(key, replaceTask(data, task));
       queryClient.setQueryData(taskKeys.detail(task._id), { task });
     },
