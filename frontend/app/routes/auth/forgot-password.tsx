@@ -39,14 +39,14 @@ const ForgotPassword = () => {
 
   if (isSubmitted) {
     return (
-        <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
-          <CardHeader>
+        <Card className="w-full gap-5 border-0 bg-transparent shadow-none">
+          <CardHeader className="px-0">
             <CardTitle className="text-3xl font-bold tracking-tight">Check your email</CardTitle>
             <CardDescription className="leading-6">
               If an account with that email exists, we've sent a password reset link. Please check your inbox and spam folder.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0">
             <Button className="h-11 w-full" variant="outline" onClick={() => setIsSubmitted(false)}>
               Try another email
             </Button>
@@ -61,14 +61,14 @@ const ForgotPassword = () => {
   }
 
   return (
-      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
-        <CardHeader>
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none">
+        <CardHeader className="px-0">
           <CardTitle className="text-3xl font-bold tracking-tight">Forgot password?</CardTitle>
           <CardDescription className="leading-6">
             Enter your email and we'll send you a reset link
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">
               <FormField

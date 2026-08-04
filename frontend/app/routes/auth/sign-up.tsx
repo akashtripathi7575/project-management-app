@@ -49,14 +49,14 @@ const SignUp = () => {
   };
 
   return (
-      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
-        <CardHeader>
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none">
+        <CardHeader className="px-0">
           <CardTitle className="text-3xl font-bold tracking-tight">
             Create an account 
           </CardTitle>
           <CardDescription className="leading-6">Create your account and start organizing work.</CardDescription>
         </CardHeader>
-        <CardContent> 
+        <CardContent className="px-0"> 
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">

@@ -51,14 +51,14 @@ const ResetPassword = () => {
 
   if (!token) {
     return (
-        <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
-          <CardHeader>
+        <Card className="w-full gap-5 border-0 bg-transparent shadow-none">
+          <CardHeader className="px-0">
             <CardTitle className="text-3xl font-bold tracking-tight">Invalid link</CardTitle>
             <CardDescription className="leading-6">
               This password reset link is invalid or has expired.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0">
             <Button asChild className="h-11 w-full bg-blue-600 hover:bg-blue-700">
               <Link to="/forgot-password">Request a new reset link</Link>
             </Button>
@@ -68,14 +68,14 @@ const ResetPassword = () => {
   }
 
   return (
-      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
-        <CardHeader>
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none">
+        <CardHeader className="px-0">
           <CardTitle className="text-3xl font-bold tracking-tight">Reset your password</CardTitle>
           <CardDescription className="leading-6">
             Enter your new password below
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">
               <FormField
