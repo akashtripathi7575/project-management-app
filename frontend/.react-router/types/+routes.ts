@@ -43,6 +43,19 @@ type Pages = {
   "/dashboard/members": {
     params: {};
   };
+  "/dashboard/projects": {
+    params: {};
+  };
+  "/dashboard/projects/:projectId": {
+    params: {
+      "projectId": string;
+    };
+  };
+  "/dashboard/projects/:projectId/settings": {
+    params: {
+      "projectId": string;
+    };
+  };
   "/dashboard/workspaces/:workspaceId": {
     params: {
       "workspaceId": string;
@@ -58,7 +71,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/invitations/:token" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+    page: "/" | "/invitations/:token" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/projects" | "/dashboard/projects/:projectId" | "/dashboard/projects/:projectId/settings" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
   };
   "routes/root/home.tsx": {
     id: "routes/root/home";
@@ -94,7 +107,7 @@ type RouteFiles = {
   };
   "routes/dashboard/dashboard-layout.tsx": {
     id: "routes/dashboard/dashboard-layout";
-    page: "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+    page: "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/projects" | "/dashboard/projects/:projectId" | "/dashboard/projects/:projectId/settings" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
   };
   "routes/dashboard/dashboard.tsx": {
     id: "routes/dashboard/dashboard";
@@ -107,6 +120,18 @@ type RouteFiles = {
   "routes/dashboard/members.tsx": {
     id: "routes/dashboard/members";
     page: "/dashboard/members";
+  };
+  "routes/dashboard/projects.tsx": {
+    id: "routes/dashboard/projects";
+    page: "/dashboard/projects";
+  };
+  "routes/dashboard/project-details.tsx": {
+    id: "routes/dashboard/project-details";
+    page: "/dashboard/projects/:projectId";
+  };
+  "routes/dashboard/project-settings.tsx": {
+    id: "routes/dashboard/project-settings";
+    page: "/dashboard/projects/:projectId/settings";
   };
   "routes/dashboard/workspace-details.tsx": {
     id: "routes/dashboard/workspace-details";
@@ -132,6 +157,9 @@ type RouteModules = {
   "routes/dashboard/dashboard": typeof import("./app/routes/dashboard/dashboard.tsx");
   "routes/dashboard/workspaces": typeof import("./app/routes/dashboard/workspaces.tsx");
   "routes/dashboard/members": typeof import("./app/routes/dashboard/members.tsx");
+  "routes/dashboard/projects": typeof import("./app/routes/dashboard/projects.tsx");
+  "routes/dashboard/project-details": typeof import("./app/routes/dashboard/project-details.tsx");
+  "routes/dashboard/project-settings": typeof import("./app/routes/dashboard/project-settings.tsx");
   "routes/dashboard/workspace-details": typeof import("./app/routes/dashboard/workspace-details.tsx");
   "routes/dashboard/workspace-settings": typeof import("./app/routes/dashboard/workspace-settings.tsx");
 };

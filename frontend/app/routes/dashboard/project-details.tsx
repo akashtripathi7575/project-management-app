@@ -1,0 +1,26 @@
+import { ArrowLeft, CalendarDays, Settings } from "lucide-react";
+import { Link, useParams } from "react-router";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useProjectQuery } from "@/hooks/use-projects";
+import { canCreateOrEditProjects, formatProjectDeadline, getProjectWorkspaceId, PROJECT_STATUS_LABELS } from "@/lib/project-utils";
+import { getWorkspaceRole, isPopulatedUser } from "@/lib/workspace-utils";
+import { useAuth } from "@/provider/auth-context";
+import { useWorkspace } from "@/provider/workspace-context";
+
+export default function ProjectDetailsPage() {
+  const { projectId = "" } = useParams();
+  const { user } = useAuth();
+  const { workspaces } = useWorkspace();
+  const query = useProjectQuery(projectId);
+  if (query.isLoading) return <div className="mx-auto max-w-4xl space-y-4"><Skeleton className="h-8 w-40" /><Skeleton className="h-72 w-full" /></div>;
+  const project = query.data?.project;
+  if (query.isError || !project) return <Unavailable />;
+  const workspaceId = getProjectWorkspaceId(project.workspace);
+  const workspace = workspaces.find((item) => item._id === workspaceId);
+  const role = workspace ? getWorkspaceRole(workspace, user?.id) : null;
+  return <div className="mx-auto max-w-4xl space-y-6"><div className="flex items-center justify-between gap-3"><Button asChild variant="ghost"><Link to="/dashboard/projects"><ArrowLeft className="size-4" />Projects</Link></Button>{canCreateOrEditProjects(role) && <Button asChild variant="outline"><Link to={`/dashboard/projects/${project._id}/settings`}><Settings className="size-4" />Settings</Link></Button>}</div><Card><CardHeader><div className="flex items-start gap-3"><span className="mt-2 size-4 rounded-full" style={{ backgroundColor: project.color }} /><div><CardTitle className="text-2xl">{project.name}</CardTitle><CardDescription className="mt-1">{typeof project.workspace === "string" ? workspace?.name : project.workspace.name}</CardDescription></div></div></CardHeader><CardContent className="space-y-6"><p className="leading-7 text-muted-foreground">{project.description || "No description has been added."}</p><div className="grid gap-4 border-y py-5 sm:grid-cols-3"><Detail label="Status" value={PROJECT_STATUS_LABELS[project.status]} /><Detail label="Deadline" value={formatProjectDeadline(project.deadline)} icon={<CalendarDays className="size-4" />} /><Detail label="Created by" value={isPopulatedUser(project.createdBy) ? project.createdBy.name : "Workspace member"} /></div><div className="rounded-xl border border-dashed bg-muted/20 p-6 text-center"><h2 className="font-medium">Tasks are coming next</h2><p className="mt-1 text-sm text-muted-foreground">Phase 2B will add project tasks and Kanban workflows. No fake progress is shown here.</p></div></CardContent></Card></div>;
+}
+function Detail({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) { return <div><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 flex items-center gap-1.5 font-medium">{icon}{value}</p></div>; }
+function Unavailable() { return <Card className="mx-auto max-w-xl"><CardContent className="py-12 text-center"><h1 className="font-semibold">Project unavailable</h1><p className="mt-2 text-sm text-muted-foreground">It may have been deleted, or you may not have access.</p><Button asChild variant="outline" className="mt-5"><Link to="/dashboard/projects">Back to projects</Link></Button></CardContent></Card>; }
