@@ -1,6 +1,13 @@
 import type { Route } from "../../+types/root";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, CheckCircle2, Workflow } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FolderKanban,
+  ShieldCheck,
+  Users,
+  Workflow,
+} from "lucide-react";
 import { Link } from "react-router";
 
 export function meta(args: Route.MetaArgs) {
@@ -105,6 +112,68 @@ export default function Homepage() {
           </div>
         </div>
       </section>
+
+      <section className="landing-reveal border-y bg-muted/30 py-20" aria-labelledby="features-heading">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="max-w-2xl">
+            <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">Built for clarity</p>
+            <h2 id="features-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Your team&apos;s work, without the busywork.
+            </h2>
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {[
+              [FolderKanban, "Projects with context", "Keep status, ownership, deadlines, and decisions together in one focused view."],
+              [Users, "Shared workspaces", "Organize teams around the work they share, with roles that match how people contribute."],
+              [ShieldCheck, "Permissions that hold", "Backend-enforced access keeps every workspace and project scoped to the right people."],
+            ].map(([Icon, title, description]) => (
+              <article key={title as string} className="landing-card rounded-2xl border bg-card p-6 shadow-sm">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 font-semibold">{title as string}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{description as string}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="landing-reveal py-20" aria-labelledby="how-heading">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="text-center">
+            <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">How it works</p>
+            <h2 id="how-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">From idea to forward motion.</h2>
+          </div>
+          <ol className="mt-12 grid gap-8 md:grid-cols-3">
+            {[
+              ["01", "Create a workspace", "Give a team or initiative a clear home."],
+              ["02", "Plan projects", "Capture outcomes, status, and deadlines."],
+              ["03", "Move together", "Keep collaborators aligned as priorities change."],
+            ].map(([number, title, description]) => (
+              <li key={number} className="relative rounded-2xl border p-6">
+                <span className="text-sm font-bold text-blue-600">{number}</span>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="landing-reveal px-5 pb-20 sm:px-8">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-slate-950 px-6 py-12 text-center text-white shadow-xl sm:px-12">
+          <h2 className="text-3xl font-bold tracking-tight">Ready to make the next priority clear?</h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Start a FlowDesk workspace and give your team one dependable place to plan and deliver.</p>
+          <Button asChild size="lg" className="mt-7 gap-2 bg-blue-600 hover:bg-blue-500">
+            <Link to="/sign-up">Create your account <ArrowRight className="size-4" aria-hidden="true" /></Link>
+          </Button>
+        </div>
+      </section>
+
+      <footer className="border-t py-7 text-center text-sm text-muted-foreground">
+        FlowDesk — organize work and keep moving.
+      </footer>
     </main>
   );
 }
