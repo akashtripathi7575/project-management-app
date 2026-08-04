@@ -10,6 +10,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSignInMutation } from "@/hooks/use-auth";
 import { useAuth } from "@/provider/auth-context";
 import { toast } from "sonner";
+import { getSafeRedirectPath } from "@/lib/navigation";
 
 type SignInFormData = z.infer<typeof SignInSchema>;
 
@@ -18,10 +19,7 @@ const SignIn = () => {
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const requestedRedirect = searchParams.get("redirect");
-  const redirectTo =
-    requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
-      ? requestedRedirect
-      : "/dashboard";
+  const redirectTo = getSafeRedirectPath(requestedRedirect);
   const form = useForm<SignInFormData>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
@@ -37,7 +35,7 @@ const SignIn = () => {
       onSuccess: (data) => {
         login(data.token, data.user);
         toast.success("Signed in successfully!");
-        navigate(redirectTo);
+        navigate(redirectTo, { replace: true });
       },
       onError: (error: any) => {
         const errorMessage = error?.response?.data?.message || "An error occurred during sign in.";

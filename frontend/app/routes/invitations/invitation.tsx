@@ -85,7 +85,7 @@ export default function InvitationPage() {
           response.workspace._id,
         );
         toast.success(`You joined ${response.workspace.name}.`);
-        navigate("/dashboard/members");
+        navigate("/dashboard/members", { replace: true });
       },
       onError: (error) => {
         toast.error(getApiErrorMessage(error, "Could not accept invitation."));

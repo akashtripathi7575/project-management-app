@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSignUpMutation } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { getSafeRedirectPath } from "@/lib/navigation";
 
  export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
@@ -16,10 +17,7 @@ const SignUp = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedRedirect = searchParams.get("redirect");
-  const redirectTo =
-    requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
-      ? requestedRedirect
-      : "/dashboard";
+  const redirectTo = getSafeRedirectPath(requestedRedirect);
   const form = useForm<SignUpFormData>({
     resolver: zodResolver(SignUpSchema),
       defaultValues: {
@@ -38,7 +36,9 @@ const SignUp = () => {
         toast.success("Account created! Please check your email to verify your account.");
 
         form.reset();
-        navigate(`/sign-in?redirect=${encodeURIComponent(redirectTo)}`);
+        navigate(`/sign-in?redirect=${encodeURIComponent(redirectTo)}`, {
+          replace: true,
+        });
       },
       onError: (error: any) => {
         const errorMessage = error?.response?.data?.message || "An error occurred during sign up.";

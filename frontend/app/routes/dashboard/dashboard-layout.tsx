@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/provider/auth-context";
 import { SidebarComponent } from "@/components/layout/sidebar-component";
 import { Header } from "@/components/layout/header";
@@ -8,6 +8,7 @@ import {
 } from "@/provider/workspace-context";
 import { useWorkspace } from "@/provider/workspace-context";
 import { CreateWorkspaceDialog } from "@/components/create-workspace-dialog";
+import { getCurrentDestination } from "@/lib/navigation";
 
 const DashboardContent = () => {
   const { selectedWorkspace } = useWorkspace();
@@ -34,6 +35,7 @@ const DashboardContent = () => {
 
 const DashboardLayout = () => {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -44,7 +46,13 @@ const DashboardLayout = () => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/sign-in" />;
+    const destination = getCurrentDestination(location.pathname, location.search);
+    return (
+      <Navigate
+        to={`/sign-in?redirect=${encodeURIComponent(destination)}`}
+        replace
+      />
+    );
   }
 
   return (
