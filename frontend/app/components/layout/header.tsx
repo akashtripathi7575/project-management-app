@@ -92,7 +92,11 @@ export const Header = ({
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button>
+              <button
+                type="button"
+                className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                aria-label="Open account menu"
+              >
                 <Avatar>
                   <AvatarImage src={user?.profilePicture} alt={user?.name} />
                   <AvatarFallback>

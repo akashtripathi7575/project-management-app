@@ -4,7 +4,6 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useResetPasswordMutation } from "@/hooks/use-auth";
@@ -60,9 +59,9 @@ const ResetPassword = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link to="/forgot-password">
-              <Button className="h-11 w-full bg-blue-600 hover:bg-blue-700">Request a new reset link</Button>
-            </Link>
+            <Button asChild className="h-11 w-full bg-blue-600 hover:bg-blue-700">
+              <Link to="/forgot-password">Request a new reset link</Link>
+            </Button>
           </CardContent>
         </Card>
     );

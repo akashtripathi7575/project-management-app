@@ -18,15 +18,15 @@ import { Button } from "../ui/button";
 
 const navItems = [
   {
-    title: "Projects",
-    href: "/dashboard/projects",
-    icon: FolderKanban,
-    available: true,
-  },
-  {
     title: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
+    available: true,
+  },
+  {
+    title: "Projects",
+    href: "/dashboard/projects",
+    icon: FolderKanban,
     available: true,
   },
   {

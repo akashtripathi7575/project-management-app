@@ -30,9 +30,9 @@ const VerifyEmail = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link to="/sign-in">
-              <Button className="h-11 w-full bg-blue-600 hover:bg-blue-700">Go to sign in</Button>
-            </Link>
+            <Button asChild className="h-11 w-full bg-blue-600 hover:bg-blue-700">
+              <Link to="/sign-in">Go to sign in</Link>
+            </Button>
           </CardContent>
         </Card>
     );
@@ -52,16 +52,16 @@ const VerifyEmail = () => {
         </CardHeader>
         <CardContent>
           {isSuccess && (
-            <Link to="/sign-in">
-              <Button className="h-11 w-full bg-blue-600 hover:bg-blue-700">Sign in</Button>
-            </Link>
+            <Button asChild className="h-11 w-full bg-blue-600 hover:bg-blue-700">
+              <Link to="/sign-in">Sign in</Link>
+            </Button>
           )}
           {isError && (
-            <Link to="/sign-up">
-              <Button className="h-11 w-full" variant="outline">
+            <Button asChild className="h-11 w-full" variant="outline">
+              <Link to="/sign-up">
                 Sign Up Again
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
         </CardContent>
       </Card>
