@@ -16,6 +16,7 @@ import {
   updateWorkspaceMemberRole,
 } from "../controllers/workspace-collaboration-controller.js";
 import { createProject, listProjects } from "../controllers/project-controller.js";
+import { listMyTasks } from "../controllers/task-controller.js";
 import {
   createWorkspaceInvitationSchema,
   createWorkspaceSchema,
@@ -26,6 +27,7 @@ import {
   workspaceMemberIdParamSchema,
   createProjectSchema,
   projectListQuerySchema,
+  taskListQuerySchema,
 } from "../libs/validate-schema.js";
 import authenticate from "../middleware/auth.js";
 import {
@@ -63,6 +65,15 @@ router.get(
   loadWorkspace,
   requireWorkspaceMember,
   listProjects,
+);
+
+router.get(
+  "/:workspaceId/my-tasks",
+  authenticate,
+  validateRequest({ params: workspaceIdParamSchema, query: taskListQuerySchema }),
+  loadWorkspace,
+  requireWorkspaceMember,
+  listMyTasks,
 );
 
 router.get(

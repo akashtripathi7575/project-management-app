@@ -1,0 +1,167 @@
+import Task, { TASK_ORDER_GAP } from "../models/task.js";
+import { idsMatch } from "../middleware/workspace-auth.js";
+
+const taskPopulation = [
+  { path: "assignees", select: "name email profilePicture" },
+  { path: "createdBy", select: "name email profilePicture" },
+  { path: "project", select: "name color status" },
+];
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const normalizeLabels = (labels = []) => [...new Set(labels.map((label) => label.trim().toLowerCase()).filter(Boolean))];
+const workspaceMemberIds = (workspace) => new Set(workspace.members.map((member) => (member.user?._id ?? member.user).toString()));
+
+const validateAssignees = (workspace, assignees = []) => {
+  const memberIds = workspaceMemberIds(workspace);
+  return assignees.every((assignee) => memberIds.has(assignee.toString()));
+};
+
+const handleTaskWriteError = (error, res) => {
+  if (error?.name === "ValidationError") {
+    res.status(400).json({ message: error.message });
+    return true;
+  }
+  return false;
+};
+
+const createTask = async (req, res) => {
+  try {
+    if (!validateAssignees(req.workspace, req.body.assignees)) {
+      return res.status(400).json({ message: "Only workspace members may be assigned to a task." });
+    }
+
+    const lastTask = await Task.findOne({ project: req.project._id, status: req.body.status ?? "todo" })
+      .sort({ order: -1, _id: -1 })
+      .select("order");
+    const task = await Task.create({
+      ...req.body,
+      labels: normalizeLabels(req.body.labels),
+      dueDate: req.body.dueDate || null,
+      project: req.project._id,
+      workspace: req.workspace._id,
+      createdBy: req.user._id,
+      order: req.body.order ?? ((lastTask?.order ?? 0) + TASK_ORDER_GAP),
+    });
+    await task.populate(taskPopulation);
+    res.status(201).json({ message: "Task created successfully.", task });
+  } catch (error) {
+    if (handleTaskWriteError(error, res)) return;
+    console.error("Create task error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const buildTaskFilter = (req, base) => {
+  const filter = { ...base };
+  if (req.query.status) filter.status = req.query.status;
+  if (req.query.priority) filter.priority = req.query.priority;
+  if (req.query.assignee) filter.assignees = req.query.assignee;
+  if (req.query.includeCompleted === "false") filter.status = filter.status ?? { $ne: "done" };
+  if (req.query.dueFrom || req.query.dueTo) {
+    filter.dueDate = {};
+    if (req.query.dueFrom) filter.dueDate.$gte = new Date(req.query.dueFrom);
+    if (req.query.dueTo) filter.dueDate.$lte = new Date(req.query.dueTo);
+  }
+  if (req.query.search) {
+    const search = new RegExp(escapeRegExp(req.query.search.trim()), "i");
+    filter.$or = [{ title: search }, { description: search }, { labels: search }];
+  }
+  return filter;
+};
+
+const taskSort = (req) => {
+  const field = ["dueDate", "createdAt", "priority"].includes(req.query.sort) ? req.query.sort : "order";
+  const direction = req.query.order === "desc" ? -1 : 1;
+  return { [field]: direction, _id: direction };
+};
+
+const listProjectTasks = async (req, res) => {
+  try {
+    const tasks = await Task.find(buildTaskFilter(req, { project: req.project._id, workspace: req.workspace._id }))
+      .sort(taskSort(req))
+      .populate(taskPopulation);
+    res.status(200).json({ tasks });
+  } catch (error) {
+    console.error("List project tasks error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const getTask = async (req, res) => {
+  try {
+    await req.task.populate(taskPopulation);
+    res.status(200).json({ task: req.task });
+  } catch (error) {
+    console.error("Get task error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const updateTask = async (req, res) => {
+  try {
+    if (req.body.assignees && !validateAssignees(req.workspace, req.body.assignees)) {
+      return res.status(400).json({ message: "Only workspace members may be assigned to a task." });
+    }
+    for (const field of ["title", "description", "status", "priority", "assignees", "dueDate", "labels", "order"]) {
+      if (req.body[field] !== undefined) {
+        if (field === "dueDate") req.task[field] = req.body[field] || null;
+        else if (field === "labels") req.task[field] = normalizeLabels(req.body[field]);
+        else req.task[field] = req.body[field];
+      }
+    }
+    await req.task.save();
+    await req.task.populate(taskPopulation);
+    res.status(200).json({ message: "Task updated successfully.", task: req.task });
+  } catch (error) {
+    if (handleTaskWriteError(error, res)) return;
+    console.error("Update task error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const moveTask = async (req, res) => {
+  req.task.status = req.body.status;
+  req.task.order = req.body.order;
+  try {
+    await req.task.save();
+    await req.task.populate(taskPopulation);
+    res.status(200).json({ message: "Task moved successfully.", task: req.task });
+  } catch (error) {
+    if (handleTaskWriteError(error, res)) return;
+    console.error("Move task error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const deleteTask = async (req, res) => {
+  try {
+    await req.task.deleteOne();
+    res.status(200).json({ message: "Task deleted successfully." });
+  } catch (error) {
+    console.error("Delete task error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const listMyTasks = async (req, res) => {
+  try {
+    const tasks = await Task.find(buildTaskFilter(req, { workspace: req.workspace._id, assignees: req.user._id }))
+      .sort(taskSort(req))
+      .populate(taskPopulation);
+    res.status(200).json({ tasks });
+  } catch (error) {
+    console.error("List my tasks error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
+const getProjectProgress = async (projectId) => {
+  const [result] = await Task.aggregate([
+    { $match: { project: projectId } },
+    { $group: { _id: null, total: { $sum: 1 }, completed: { $sum: { $cond: [{ $eq: ["$status", "done"] }, 1, 0] } } } },
+  ]);
+  const total = result?.total ?? 0;
+  return { totalTasks: total, completedTasks: result?.completed ?? 0, progress: total ? Math.round((result.completed / total) * 100) : 0 };
+};
+
+export { createTask, deleteTask, getProjectProgress, getTask, listMyTasks, listProjectTasks, moveTask, updateTask };

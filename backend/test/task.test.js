@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import express from "express";
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+
+process.env.JWT_SECRET = "flowdesk-task-test-secret";
+
+const IDS = {
+  owner: "507f1f77bcf86cd799439031",
+  admin: "507f1f77bcf86cd799439032",
+  member: "507f1f77bcf86cd799439033",
+  viewer: "507f1f77bcf86cd799439034",
+  outsider: "507f1f77bcf86cd799439035",
+  workspace: "607f1f77bcf86cd799439031",
+  otherWorkspace: "607f1f77bcf86cd799439032",
+  project: "707f1f77bcf86cd799439031",
+  task: "807f1f77bcf86cd799439031",
+};
+
+let User; let Workspace; let Project; let Task; let workspaceRoutes; let projectRoutes; let taskRoutes;
+let server; let baseUrl;
+const originals = {};
+const users = new Map(); const workspaces = new Map(); const projects = new Map(); const tasks = new Map();
+const id = (value) => (value?._id ?? value)?.toString();
+const tokenFor = (userId) => jwt.sign({ userId }, process.env.JWT_SECRET);
+
+const chain = (resolve) => {
+  const state = { sort: null, select: null, populate: null };
+  const result = {
+    sort(value) { state.sort = value; return result; },
+    select(value) { state.select = value; return result; },
+    populate(value) { state.populate = value; return result; },
+    then(onFulfilled, onRejected) { return Promise.resolve(resolve(state)).then(onFulfilled, onRejected); },
+  };
+  return result;
+};
+
+const makeWorkspace = (workspaceId = IDS.workspace, members) => {
+  const workspace = { _id: workspaceId, name: "Workspace", owner: members?.[0]?.user ?? IDS.owner, members: members ?? [
+    { user: IDS.owner, role: "owner" }, { user: IDS.admin, role: "admin" },
+    { user: IDS.member, role: "member" }, { user: IDS.viewer, role: "viewer" },
+  ] };
+  workspaces.set(workspaceId, workspace); return workspace;
+};
+const makeProject = (overrides = {}) => {
+  const project = { _id: overrides._id ?? IDS.project, name: "Launch", color: "#3B82F6", status: "active", workspace: overrides.workspace ?? IDS.workspace };
+  projects.set(id(project._id), project); return project;
+};
+const makeTask = (overrides = {}) => {
+  const task = {
+    _id: overrides._id ?? new mongoose.Types.ObjectId().toString(), title: overrides.title ?? "Write brief",
+    description: overrides.description ?? "", project: overrides.project ?? IDS.project,
+    workspace: overrides.workspace ?? IDS.workspace, status: overrides.status ?? "todo",
+    priority: overrides.priority ?? "medium", assignees: overrides.assignees ?? [], dueDate: overrides.dueDate ?? null,
+    labels: overrides.labels ?? [], createdBy: overrides.createdBy ?? IDS.owner, order: overrides.order ?? 1024,
+    createdAt: new Date(), updatedAt: new Date(),
+    async save() { this.updatedAt = new Date(); tasks.set(id(this._id), this); return this; },
+    async deleteOne() { tasks.delete(id(this._id)); }, async populate() { return this; },
+  };
+  tasks.set(id(task._id), task); return task;
+};
+const matches = (task, filter) => {
+  if (filter.project && id(task.project) !== id(filter.project)) return false;
+  if (filter.workspace && id(task.workspace) !== id(filter.workspace)) return false;
+  if (filter.assignees && !task.assignees.map(id).includes(id(filter.assignees))) return false;
+  if (typeof filter.status === "string" && task.status !== filter.status) return false;
+  if (filter.status?.$ne && task.status === filter.status.$ne) return false;
+  if (filter.priority && task.priority !== filter.priority) return false;
+  if (filter.dueDate?.$gte && (!task.dueDate || new Date(task.dueDate) < filter.dueDate.$gte)) return false;
+  if (filter.dueDate?.$lte && (!task.dueDate || new Date(task.dueDate) > filter.dueDate.$lte)) return false;
+  if (filter.$or && !filter.$or.some((entry) => { const [field, regex] = Object.entries(entry)[0]; return field === "labels" ? task.labels.some((label) => regex.test(label)) : regex.test(task[field]); })) return false;
+  return true;
+};
+const request = async (method, path, userId, body) => {
+  const response = await fetch(`${baseUrl}${path}`, { method, headers: {
+    ...(userId ? { Authorization: `Bearer ${tokenFor(userId)}` } : {}),
+    ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+  }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return { status: response.status, body: await response.json() };
+};
+
+before(async () => {
+  ({ default: User } = await import("../models/user.js")); ({ default: Workspace } = await import("../models/workspace.js"));
+  ({ default: Project } = await import("../models/project.js")); ({ default: Task } = await import("../models/task.js"));
+  ({ default: workspaceRoutes } = await import("../routes/workspace.js")); ({ default: projectRoutes } = await import("../routes/project.js")); ({ default: taskRoutes } = await import("../routes/task.js"));
+  Object.assign(originals, { userFindById: User.findById, workspaceFindById: Workspace.findById, projectFindById: Project.findById, taskFindById: Task.findById, taskFind: Task.find, taskFindOne: Task.findOne, taskCreate: Task.create });
+  User.findById = async (userId) => users.get(id(userId)) ?? null;
+  Workspace.findById = (workspaceId) => chain(() => workspaces.get(id(workspaceId)) ?? null);
+  Project.findById = (projectId) => chain(() => projects.get(id(projectId)) ?? null);
+  Task.findById = (taskId) => chain(() => tasks.get(id(taskId)) ?? null);
+  Task.findOne = (filter) => chain(() => [...tasks.values()].filter((task) => matches(task, filter)).sort((a, b) => b.order - a.order)[0] ?? null);
+  Task.find = (filter) => chain((state) => {
+    const found = [...tasks.values()].filter((task) => matches(task, filter));
+    if (state.sort) { const [field, direction] = Object.entries(state.sort)[0]; found.sort((a, b) => ((a[field] ?? 0) > (b[field] ?? 0) ? 1 : -1) * direction); }
+    return found;
+  });
+  Task.create = async (data) => makeTask({ ...data, project: id(data.project), workspace: id(data.workspace), createdBy: id(data.createdBy) });
+  const app = express(); app.use(express.json()); app.use("/api-v1/workspaces", workspaceRoutes); app.use("/api-v1/projects", projectRoutes); app.use("/api-v1/tasks", taskRoutes); app.use((error, req, res, next) => res.status(500).json({ message: error.message }));
+  await new Promise((resolve) => { server = app.listen(0, "127.0.0.1", resolve); }); baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+beforeEach(() => {
+  users.clear(); workspaces.clear(); projects.clear(); tasks.clear();
+  for (const key of ["owner", "admin", "member", "viewer", "outsider"]) users.set(IDS[key], { _id: IDS[key], name: key, email: `${key}@example.com` });
+  makeWorkspace(); makeWorkspace(IDS.otherWorkspace, [{ user: IDS.outsider, role: "owner" }]); makeProject();
+});
+after(async () => {
+  User.findById = originals.userFindById; Workspace.findById = originals.workspaceFindById; Project.findById = originals.projectFindById;
+  Task.findById = originals.taskFindById; Task.find = originals.taskFind; Task.findOne = originals.taskFindOne; Task.create = originals.taskCreate;
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+});
+
+test("task creation requires authentication", async () => assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, null, { title: "Task" })).status, 401));
+for (const role of ["owner", "admin", "member"]) test(`${role} can create tasks`, async () => {
+  const response = await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS[role], { title: `${role} task`, labels: [" UX ", "ux"] });
+  assert.equal(response.status, 201); assert.deepEqual(response.body.task.labels, ["ux"]); assert.equal(response.body.task.workspace, IDS.workspace);
+});
+test("viewer cannot create tasks", async () => assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.viewer, { title: "No" })).status, 403));
+test("only workspace members can be assigned", async () => assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.owner, { title: "Task", assignees: [IDS.outsider] })).status, 400));
+test("invalid and unsupported task fields are rejected", async () => {
+  assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.owner, { title: "x" })).status, 400);
+  assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.owner, { title: "Task", workspace: IDS.otherWorkspace })).status, 400);
+});
+test("viewer can list project tasks and filters are scoped", async () => {
+  makeTask({ priority: "high" }); makeTask({ priority: "low" }); makeTask({ workspace: IDS.otherWorkspace });
+  const response = await request("GET", `/api-v1/projects/${IDS.project}/tasks?priority=high`, IDS.viewer);
+  assert.equal(response.status, 200); assert.equal(response.body.tasks.length, 1); assert.equal(response.body.tasks[0].priority, "high");
+});
+test("outsider cannot discover project tasks", async () => assert.equal((await request("GET", `/api-v1/projects/${IDS.project}/tasks`, IDS.outsider)).status, 403));
+test("task ID cannot bypass project-workspace integrity", async () => {
+  makeTask({ _id: IDS.task, workspace: IDS.otherWorkspace });
+  assert.equal((await request("GET", `/api-v1/tasks/${IDS.task}`, IDS.owner)).status, 404);
+});
+test("invalid and missing task IDs return clean errors", async () => {
+  assert.equal((await request("GET", "/api-v1/tasks/not-an-id", IDS.owner)).status, 400);
+  assert.equal((await request("GET", `/api-v1/tasks/${IDS.task}`, IDS.owner)).status, 404);
+});
+test("member updates and moves a task", async () => {
+  makeTask({ _id: IDS.task });
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.member, { priority: "critical" })).body.task.priority, "critical");
+  const moved = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.member, { status: "review", order: 512 });
+  assert.equal(moved.status, 200); assert.equal(moved.body.task.status, "review"); assert.equal(moved.body.task.order, 512);
+});
+test("viewer cannot update or move tasks", async () => {
+  makeTask({ _id: IDS.task });
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.viewer, { priority: "high" })).status, 403);
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.viewer, { status: "done", order: 1 })).status, 403);
+});
+test("empty updates and invalid moves are rejected", async () => {
+  makeTask({ _id: IDS.task });
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.owner, {})).status, 400);
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, { status: "blocked", order: -1 })).status, 400);
+});
+test("owner and admin can delete any task", async () => {
+  for (const role of ["owner", "admin"]) { makeTask({ _id: IDS.task, createdBy: IDS.member }); assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}`, IDS[role])).status, 200); }
+});
+test("member can delete only a task they created", async () => {
+  makeTask({ _id: IDS.task, createdBy: IDS.member }); assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}`, IDS.member)).status, 200);
+  makeTask({ _id: IDS.task, createdBy: IDS.owner }); assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}`, IDS.member)).status, 403);
+});
+test("viewer cannot delete tasks", async () => { makeTask({ _id: IDS.task }); assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}`, IDS.viewer)).status, 403); });
+test("my tasks returns only assignments in the authorized workspace", async () => {
+  makeTask({ assignees: [IDS.member] }); makeTask({ assignees: [IDS.owner] }); makeTask({ workspace: IDS.otherWorkspace, assignees: [IDS.member] });
+  const response = await request("GET", `/api-v1/workspaces/${IDS.workspace}/my-tasks`, IDS.member);
+  assert.equal(response.status, 200); assert.equal(response.body.tasks.length, 1);
+});
+test("done tasks can be excluded without losing other statuses", async () => {
+  makeTask({ status: "done" }); makeTask({ status: "todo" });
+  const response = await request("GET", `/api-v1/projects/${IDS.project}/tasks?includeCompleted=false`, IDS.member);
+  assert.deepEqual(response.body.tasks.map((task) => task.status), ["todo"]);
+});

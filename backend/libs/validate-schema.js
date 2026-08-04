@@ -37,6 +37,39 @@ const projectListQuerySchema = z.object({
   order: z.enum(["asc", "desc"]).optional(),
 });
 
+const objectIdSchema = (label) => z.string().regex(/^[0-9a-fA-F]{24}$/, `Invalid ${label} ID`);
+const taskStatusSchema = z.enum(["todo", "in-progress", "review", "done"]);
+const taskPrioritySchema = z.enum(["low", "medium", "high", "critical"]);
+const taskDueDateSchema = z.string().datetime({ offset: true, message: "Due date must be a valid ISO date" });
+const taskFieldsSchema = {
+  title: z.string().trim().min(2, "Task title must be at least 2 characters").max(150, "Task title must be at most 150 characters"),
+  description: z.string().trim().max(3000, "Task description must be at most 3000 characters").optional(),
+  status: taskStatusSchema.optional(),
+  priority: taskPrioritySchema.optional(),
+  assignees: z.array(objectIdSchema("assignee")).max(25, "A task may have at most 25 assignees").optional(),
+  dueDate: taskDueDateSchema.nullable().optional(),
+  labels: z.array(z.string().trim().min(1).max(30)).max(10, "A task may have at most 10 labels").optional(),
+  order: z.number().finite().min(0).optional(),
+};
+const createTaskSchema = z.object(taskFieldsSchema).strict();
+const updateTaskSchema = z.object({ ...taskFieldsSchema, title: taskFieldsSchema.title.optional() }).strict()
+  .refine((data) => Object.keys(data).length > 0, { message: "At least one task field is required" });
+const moveTaskSchema = z.object({ status: taskStatusSchema, order: z.number().finite().min(0) }).strict();
+const taskIdParamSchema = z.object({ taskId: objectIdSchema("task") });
+const taskListQuerySchema = z.object({
+  status: taskStatusSchema.optional(),
+  priority: taskPrioritySchema.optional(),
+  assignee: objectIdSchema("assignee").optional(),
+  dueFrom: taskDueDateSchema.optional(),
+  dueTo: taskDueDateSchema.optional(),
+  search: z.string().trim().max(150).optional(),
+  sort: z.enum(["order", "dueDate", "createdAt", "priority"]).optional(),
+  order: z.enum(["asc", "desc"]).optional(),
+  includeCompleted: z.enum(["true", "false"]).optional(),
+}).refine((data) => !data.dueFrom || !data.dueTo || new Date(data.dueFrom) <= new Date(data.dueTo), {
+  message: "Due date start must be before the end date",
+});
+
 const registerSchema = z.object({
   name: z
     .string()
@@ -165,4 +198,9 @@ export {
   updateProjectSchema,
   projectIdParamSchema,
   projectListQuerySchema,
+  createTaskSchema,
+  updateTaskSchema,
+  moveTaskSchema,
+  taskIdParamSchema,
+  taskListQuerySchema,
 };

@@ -20,6 +20,7 @@ const IDS = {
 let User;
 let Workspace;
 let Project;
+let Task;
 let workspaceRoutes;
 let projectRoutes;
 let server;
@@ -87,6 +88,7 @@ const makeProject = (overrides = {}) => {
     async save() { this.updatedAt = new Date(); projects.set(id(this._id), this); return this; },
     async deleteOne() { projects.delete(id(this._id)); },
     async populate() { return populateProject(this); },
+    toObject() { return { ...this, save: undefined, deleteOne: undefined, populate: undefined, toObject: undefined }; },
   };
   projects.set(id(project._id), project);
   return project;
@@ -126,6 +128,8 @@ before(async () => {
   originals.projectCreate = Project.create;
   originals.projectFind = Project.find;
   originals.projectFindById = Project.findById;
+  ({ default: Task } = await import("../models/task.js"));
+  originals.taskAggregate = Task.aggregate;
 
   User.findById = async (userId) => users.get(id(userId)) ?? null;
   Workspace.findById = (workspaceId) => query(() => workspaces.get(id(workspaceId)) ?? null);
@@ -150,6 +154,7 @@ before(async () => {
     return found.map(populateProject);
   });
   Project.findById = (projectId) => query(() => projects.get(id(projectId)) ?? null);
+  Task.aggregate = async () => [];
 
   const app = express();
   app.use(express.json());
@@ -175,6 +180,7 @@ after(async () => {
   Project.create = originals.projectCreate;
   Project.find = originals.projectFind;
   Project.findById = originals.projectFindById;
+  Task.aggregate = originals.taskAggregate;
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 

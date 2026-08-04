@@ -5,7 +5,8 @@ import {
   getProject,
   updateProject,
 } from "../controllers/project-controller.js";
-import { projectIdParamSchema, updateProjectSchema } from "../libs/validate-schema.js";
+import { createTask, listProjectTasks } from "../controllers/task-controller.js";
+import { createTaskSchema, projectIdParamSchema, taskListQuerySchema, updateProjectSchema } from "../libs/validate-schema.js";
 import authenticate from "../middleware/auth.js";
 import { loadProjectWorkspace } from "../middleware/project-auth.js";
 import {
@@ -15,6 +16,9 @@ import {
 } from "../middleware/workspace-auth.js";
 
 const router = express.Router();
+
+router.post("/:projectId/tasks", authenticate, validateRequest({ params: projectIdParamSchema, body: createTaskSchema }), loadProjectWorkspace, requireWorkspaceContentManager, createTask);
+router.get("/:projectId/tasks", authenticate, validateRequest({ params: projectIdParamSchema, query: taskListQuerySchema }), loadProjectWorkspace, requireWorkspaceMember, listProjectTasks);
 
 router.get(
   "/:projectId",

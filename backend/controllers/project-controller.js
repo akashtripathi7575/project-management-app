@@ -1,4 +1,5 @@
 import Project from "../models/project.js";
+import { getProjectProgress } from "./task-controller.js";
 
 const projectPopulation = [
   { path: "createdBy", select: "name email profilePicture" },
@@ -58,7 +59,8 @@ const listProjects = async (req, res) => {
 const getProject = async (req, res) => {
   try {
     await req.project.populate(projectPopulation);
-    res.status(200).json({ project: req.project });
+    const progress = await getProjectProgress(req.project._id);
+    res.status(200).json({ project: { ...req.project.toObject(), ...progress } });
   } catch (error) {
     console.error("Get project error:", error);
     res.status(500).json({ message: "Internal server error." });
