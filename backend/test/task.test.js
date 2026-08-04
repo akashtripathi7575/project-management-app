@@ -18,10 +18,12 @@ const IDS = {
   task: "807f1f77bcf86cd799439031",
 };
 
-let User; let Workspace; let Project; let Task; let workspaceRoutes; let projectRoutes; let taskRoutes;
+let User; let Workspace; let Project; let Task; let TaskActivity; let TaskComment; let workspaceRoutes; let projectRoutes; let taskRoutes;
 let server; let baseUrl;
 const originals = {};
 const users = new Map(); const workspaces = new Map(); const projects = new Map(); const tasks = new Map();
+const activities = [];
+const comments = new Map();
 const id = (value) => (value?._id ?? value)?.toString();
 const tokenFor = (userId) => jwt.sign({ userId }, process.env.JWT_SECRET);
 
@@ -47,6 +49,19 @@ const makeProject = (overrides = {}) => {
   const project = { _id: overrides._id ?? IDS.project, name: "Launch", color: "#3B82F6", status: "active", workspace: overrides.workspace ?? IDS.workspace };
   projects.set(id(project._id), project); return project;
 };
+const makeSubtasks = (items = []) => {
+  const list = [];
+  const add = (item) => {
+    const subtask = { _id: item._id ?? new mongoose.Types.ObjectId().toString(), title: item.title, completed: item.completed ?? false, createdBy: item.createdBy, createdAt: item.createdAt ?? new Date(), completedAt: item.completedAt ?? null };
+    subtask.deleteOne = () => { const index = list.indexOf(subtask); if (index >= 0) list.splice(index, 1); };
+    Array.prototype.push.call(list, subtask);
+    return subtask;
+  };
+  list.push = (...next) => { next.forEach(add); return list.length; };
+  list.id = (subtaskId) => list.find((subtask) => id(subtask._id) === id(subtaskId)) ?? null;
+  items.forEach(add);
+  return list;
+};
 const makeTask = (overrides = {}) => {
   const task = {
     _id: overrides._id ?? new mongoose.Types.ObjectId().toString(), title: overrides.title ?? "Write brief",
@@ -55,11 +70,16 @@ const makeTask = (overrides = {}) => {
     priority: overrides.priority ?? "medium", assignees: overrides.assignees ?? [], dueDate: overrides.dueDate ?? null,
     labels: overrides.labels ?? [], createdBy: overrides.createdBy ?? IDS.owner, order: overrides.order ?? 1024,
     __v: overrides.__v ?? 0,
+    subtasks: makeSubtasks(overrides.subtasks),
     createdAt: new Date(), updatedAt: new Date(),
     async save() { this.updatedAt = new Date(); this.__v += 1; tasks.set(id(this._id), this); return this; },
     async deleteOne() { tasks.delete(id(this._id)); }, async populate() { return this; },
   };
   tasks.set(id(task._id), task); return task;
+};
+const makeComment = (overrides = {}) => {
+  const comment = { _id: overrides._id ?? new mongoose.Types.ObjectId().toString(), task: overrides.task ?? IDS.task, project: overrides.project ?? IDS.project, workspace: overrides.workspace ?? IDS.workspace, author: overrides.author ?? IDS.member, body: overrides.body ?? "A useful comment", editedAt: overrides.editedAt ?? null, createdAt: new Date(), updatedAt: new Date(), async save() { this.updatedAt = new Date(); comments.set(id(this._id), this); return this; }, async deleteOne() { comments.delete(id(this._id)); }, async populate() { return this; } };
+  comments.set(id(comment._id), comment); return comment;
 };
 const matches = (task, filter) => {
   if (filter._id?.$ne && id(task._id) === id(filter._id.$ne)) return false;
@@ -85,8 +105,10 @@ const request = async (method, path, userId, body) => {
 before(async () => {
   ({ default: User } = await import("../models/user.js")); ({ default: Workspace } = await import("../models/workspace.js"));
   ({ default: Project } = await import("../models/project.js")); ({ default: Task } = await import("../models/task.js"));
+  ({ default: TaskActivity } = await import("../models/task-activity.js"));
+  ({ default: TaskComment } = await import("../models/task-comment.js"));
   ({ default: workspaceRoutes } = await import("../routes/workspace.js")); ({ default: projectRoutes } = await import("../routes/project.js")); ({ default: taskRoutes } = await import("../routes/task.js"));
-  Object.assign(originals, { userFindById: User.findById, workspaceFindById: Workspace.findById, projectFindById: Project.findById, taskFindById: Task.findById, taskFind: Task.find, taskFindOne: Task.findOne, taskCreate: Task.create });
+  Object.assign(originals, { userFindById: User.findById, workspaceFindById: Workspace.findById, projectFindById: Project.findById, taskFindById: Task.findById, taskFind: Task.find, taskFindOne: Task.findOne, taskCreate: Task.create, activityCreate: TaskActivity.create, activityFind: TaskActivity.find, commentCreate: TaskComment.create, commentFind: TaskComment.find, commentFindById: TaskComment.findById });
   User.findById = async (userId) => users.get(id(userId)) ?? null;
   Workspace.findById = (workspaceId) => chain(() => workspaces.get(id(workspaceId)) ?? null);
   Project.findById = (projectId) => chain(() => projects.get(id(projectId)) ?? null);
@@ -98,17 +120,24 @@ before(async () => {
     return found;
   });
   Task.create = async (data) => makeTask({ ...data, project: id(data.project), workspace: id(data.workspace), createdBy: id(data.createdBy) });
+  TaskActivity.create = async (data) => { const activity = { _id: new mongoose.Types.ObjectId().toString(), createdAt: new Date(), ...data }; activities.push(activity); return activity; };
+  TaskActivity.find = (filter) => chain(() => activities.filter((activity) => id(activity.task) === id(filter.task) && id(activity.workspace) === id(filter.workspace)));
+  TaskComment.create = async (data) => makeComment({ ...data, task: id(data.task), project: id(data.project), workspace: id(data.workspace), author: id(data.author) });
+  TaskComment.find = (filter) => chain(() => [...comments.values()].filter((comment) => id(comment.task) === id(filter.task) && id(comment.workspace) === id(filter.workspace)));
+  TaskComment.findById = async (commentId) => comments.get(id(commentId)) ?? null;
   const app = express(); app.use(express.json()); app.use("/api-v1/workspaces", workspaceRoutes); app.use("/api-v1/projects", projectRoutes); app.use("/api-v1/tasks", taskRoutes); app.use((error, req, res, next) => res.status(500).json({ message: error.message }));
   await new Promise((resolve) => { server = app.listen(0, "127.0.0.1", resolve); }); baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 beforeEach(() => {
-  users.clear(); workspaces.clear(); projects.clear(); tasks.clear();
+  users.clear(); workspaces.clear(); projects.clear(); tasks.clear(); comments.clear(); activities.length = 0;
   for (const key of ["owner", "admin", "member", "viewer", "outsider"]) users.set(IDS[key], { _id: IDS[key], name: key, email: `${key}@example.com` });
   makeWorkspace(); makeWorkspace(IDS.otherWorkspace, [{ user: IDS.outsider, role: "owner" }]); makeProject();
 });
 after(async () => {
   User.findById = originals.userFindById; Workspace.findById = originals.workspaceFindById; Project.findById = originals.projectFindById;
   Task.findById = originals.taskFindById; Task.find = originals.taskFind; Task.findOne = originals.taskFindOne; Task.create = originals.taskCreate;
+  TaskActivity.create = originals.activityCreate;
+  TaskActivity.find = originals.activityFind; TaskComment.create = originals.commentCreate; TaskComment.find = originals.commentFind; TaskComment.findById = originals.commentFindById;
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
@@ -232,4 +261,74 @@ test("done tasks can be excluded without losing other statuses", async () => {
   makeTask({ status: "done" }); makeTask({ status: "todo" });
   const response = await request("GET", `/api-v1/projects/${IDS.project}/tasks?includeCompleted=false`, IDS.member);
   assert.deepEqual(response.body.tasks.map((task) => task.status), ["todo"]);
+});
+
+test("content managers create, rename, complete, and delete subtasks", async () => {
+  makeTask({ _id: IDS.task });
+  const created = await request("POST", `/api-v1/tasks/${IDS.task}/subtasks`, IDS.member, { title: "Check responsive states" });
+  assert.equal(created.status, 201);
+  const subtaskId = created.body.subtask._id;
+  const renamed = await request("PATCH", `/api-v1/tasks/${IDS.task}/subtasks/${subtaskId}`, IDS.member, { title: "Check all responsive states" });
+  assert.equal(renamed.body.subtask.title, "Check all responsive states");
+  const completed = await request("PATCH", `/api-v1/tasks/${IDS.task}/subtasks/${subtaskId}`, IDS.admin, { completed: true });
+  assert.equal(completed.body.subtask.completed, true);
+  assert.ok(completed.body.subtask.completedAt);
+  assert.ok(activities.some((activity) => activity.action === "subtask_completed"));
+  assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}/subtasks/${subtaskId}`, IDS.owner)).status, 200);
+});
+
+test("viewers cannot manage subtasks", async () => {
+  makeTask({ _id: IDS.task });
+  assert.equal((await request("POST", `/api-v1/tasks/${IDS.task}/subtasks`, IDS.viewer, { title: "Read only" })).status, 403);
+});
+
+test("members create, read, edit, and delete their own comments", async () => {
+  makeTask({ _id: IDS.task });
+  const created = await request("POST", `/api-v1/tasks/${IDS.task}/comments`, IDS.member, { body: "Initial note" });
+  assert.equal(created.status, 201);
+  const commentId = created.body.comment._id;
+  const listed = await request("GET", `/api-v1/tasks/${IDS.task}/comments`, IDS.viewer);
+  assert.equal(listed.status, 200); assert.equal(listed.body.comments.length, 1);
+  const edited = await request("PATCH", `/api-v1/tasks/${IDS.task}/comments/${commentId}`, IDS.member, { body: "Edited note" });
+  assert.equal(edited.status, 200); assert.equal(edited.body.comment.body, "Edited note"); assert.ok(edited.body.comment.editedAt);
+  assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}/comments/${commentId}`, IDS.member)).status, 200);
+});
+
+test("users cannot edit another user's comment", async () => {
+  makeTask({ _id: IDS.task });
+  const comment = makeComment({ task: IDS.task, author: IDS.owner });
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/comments/${comment._id}`, IDS.member, { body: "Changed" })).status, 403);
+});
+
+test("owners and admins can moderate comment deletion but viewers remain read-only", async () => {
+  makeTask({ _id: IDS.task });
+  assert.equal((await request("POST", `/api-v1/tasks/${IDS.task}/comments`, IDS.viewer, { body: "Not allowed" })).status, 403);
+  for (const role of ["owner", "admin"]) {
+    const comment = makeComment({ task: IDS.task, author: IDS.member });
+    assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}/comments/${comment._id}`, IDS[role])).status, 200);
+  }
+});
+
+test("comment IDs cannot cross task boundaries", async () => {
+  makeTask({ _id: IDS.task });
+  const otherTask = makeTask();
+  const comment = makeComment({ task: otherTask._id });
+  assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}/comments/${comment._id}`, IDS.owner)).status, 404);
+});
+
+test("non-members cannot access comments or activity", async () => {
+  makeTask({ _id: IDS.task });
+  assert.equal((await request("GET", `/api-v1/tasks/${IDS.task}/comments`, IDS.outsider)).status, 403);
+  assert.equal((await request("GET", `/api-v1/tasks/${IDS.task}/activity`, IDS.outsider)).status, 403);
+});
+
+test("meaningful task actions appear in activity history", async () => {
+  makeTask({ _id: IDS.task });
+  await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.member, { priority: "high", dueDate: "2030-01-01T12:00:00.000Z" });
+  await request("POST", `/api-v1/tasks/${IDS.task}/comments`, IDS.member, { body: "Ready for review" });
+  const response = await request("GET", `/api-v1/tasks/${IDS.task}/activity`, IDS.viewer);
+  assert.equal(response.status, 200);
+  assert.ok(response.body.activity.some((activity) => activity.action === "priority_changed"));
+  assert.ok(response.body.activity.some((activity) => activity.action === "due_date_changed"));
+  assert.ok(response.body.activity.some((activity) => activity.action === "comment_added"));
 });

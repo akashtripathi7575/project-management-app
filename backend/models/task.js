@@ -4,6 +4,17 @@ const TASK_STATUSES = ["todo", "in-progress", "review", "done"];
 const TASK_PRIORITIES = ["low", "medium", "high", "critical"];
 const TASK_ORDER_GAP = 1024;
 
+const subtaskSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 },
+    completed: { type: Boolean, default: false, required: true },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    createdAt: { type: Date, default: Date.now, required: true },
+    completedAt: { type: Date, default: null },
+  },
+  { _id: true },
+);
+
 const taskSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, minlength: 2, maxlength: 150 },
@@ -24,6 +35,7 @@ const taskSchema = new mongoose.Schema(
     },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     order: { type: Number, required: true, default: TASK_ORDER_GAP, min: 0 },
+    subtasks: { type: [subtaskSchema], default: [] },
   },
   { timestamps: true, optimisticConcurrency: true },
 );

@@ -65,6 +65,12 @@ const moveTaskSchema = z.object({
   { message: "A task position is required" },
 );
 const taskIdParamSchema = z.object({ taskId: objectIdSchema("task") });
+const taskSubtaskParamSchema = taskIdParamSchema.extend({ subtaskId: objectIdSchema("subtask") });
+const taskCommentParamSchema = taskIdParamSchema.extend({ commentId: objectIdSchema("comment") });
+const createSubtaskSchema = z.object({ title: z.string().trim().min(2).max(150) }).strict();
+const updateSubtaskSchema = z.object({ title: z.string().trim().min(2).max(150).optional(), completed: z.boolean().optional() }).strict()
+  .refine((data) => Object.keys(data).length > 0, { message: "At least one subtask field is required" });
+const taskCommentSchema = z.object({ body: z.string().trim().min(1, "Comment cannot be empty").max(2000, "Comment must be at most 2000 characters") }).strict();
 const taskListQuerySchema = z.object({
   status: taskStatusSchema.optional(),
   priority: taskPrioritySchema.optional(),
@@ -212,4 +218,9 @@ export {
   moveTaskSchema,
   taskIdParamSchema,
   taskListQuerySchema,
+  taskSubtaskParamSchema,
+  taskCommentParamSchema,
+  createSubtaskSchema,
+  updateSubtaskSchema,
+  taskCommentSchema,
 };

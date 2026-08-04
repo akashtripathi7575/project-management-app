@@ -1,14 +1,17 @@
 import Task, { TASK_ORDER_GAP } from "../models/task.js";
 import { idsMatch } from "../middleware/workspace-auth.js";
+import { recordTaskActivity } from "../libs/task-activity.js";
 
 const taskPopulation = [
   { path: "assignees", select: "name email profilePicture" },
   { path: "createdBy", select: "name email profilePicture" },
   { path: "project", select: "name color status" },
+  { path: "subtasks.createdBy", select: "name email profilePicture" },
 ];
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const normalizeLabels = (labels = []) => [...new Set(labels.map((label) => label.trim().toLowerCase()).filter(Boolean))];
+const toIsoDate = (value) => value ? new Date(value).toISOString() : null;
 const MIN_ORDER_GAP = 0.000001;
 const workspaceMemberIds = (workspace) => new Set(workspace.members.map((member) => (member.user?._id ?? member.user).toString()));
 
@@ -44,6 +47,7 @@ const createTask = async (req, res) => {
       order: req.body.order ?? ((lastTask?.order ?? 0) + TASK_ORDER_GAP),
     });
     await task.populate(taskPopulation);
+    await recordTaskActivity({ task, actor: req.user._id, action: "task_created" });
     res.status(201).json({ message: "Task created successfully.", task });
   } catch (error) {
     if (handleTaskWriteError(error, res)) return;
@@ -103,6 +107,12 @@ const updateTask = async (req, res) => {
     if (req.body.assignees && !validateAssignees(req.workspace, req.body.assignees)) {
       return res.status(400).json({ message: "Only workspace members may be assigned to a task." });
     }
+    const before = {
+      status: req.task.status,
+      priority: req.task.priority,
+      assignees: req.task.assignees.map((assignee) => assignee.toString()).sort(),
+      dueDate: toIsoDate(req.task.dueDate),
+    };
     for (const field of ["title", "description", "status", "priority", "assignees", "dueDate", "labels", "order"]) {
       if (req.body[field] !== undefined) {
         if (field === "dueDate") req.task[field] = req.body[field] || null;
@@ -111,6 +121,14 @@ const updateTask = async (req, res) => {
       }
     }
     await req.task.save();
+    const activity = [];
+    if (before.status !== req.task.status) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "status_changed", metadata: { before: before.status, after: req.task.status } }));
+    if (before.priority !== req.task.priority) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "priority_changed", metadata: { before: before.priority, after: req.task.priority } }));
+    const afterAssignees = req.task.assignees.map((assignee) => assignee.toString()).sort();
+    if (before.assignees.join(",") !== afterAssignees.join(",")) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "assignees_changed", metadata: { before: before.assignees, after: afterAssignees } }));
+    const afterDueDate = toIsoDate(req.task.dueDate);
+    if (before.dueDate !== afterDueDate) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "due_date_changed", metadata: { before: before.dueDate, after: afterDueDate } }));
+    await Promise.all(activity);
     await req.task.populate(taskPopulation);
     res.status(200).json({ message: "Task updated successfully.", task: req.task });
   } catch (error) {
@@ -179,9 +197,13 @@ const moveTask = async (req, res) => {
     if (req.task.__v !== req.body.version) {
       return res.status(409).json({ message: "This task changed since it was loaded. Refresh and try again." });
     }
+    const previousStatus = req.task.status;
     req.task.status = req.body.status;
     req.task.order = await calculateTaskOrder(req, req.body.status);
     await req.task.save();
+    if (previousStatus !== req.task.status) {
+      await recordTaskActivity({ task: req.task, actor: req.user._id, action: "status_changed", metadata: { before: previousStatus, after: req.task.status } });
+    }
     await req.task.populate(taskPopulation);
     res.status(200).json({ message: "Task moved successfully.", task: req.task });
   } catch (error) {
