@@ -2,8 +2,8 @@
 
 FlowDesk is an in-progress full-stack project-management application built
 with React Router, TypeScript, Express, and MongoDB. The current version
-contains authentication, protected workspaces, and workspace collaboration.
-Projects and tasks are planned for later phases.
+contains authentication, protected workspaces, workspace collaboration, and
+workspace-scoped project management. Tasks are planned for the next phase.
 
 ## Current features
 
@@ -17,6 +17,8 @@ Projects and tasks are planned for later phases.
 - Secure workspace invitations with seven-day expiry and development links
 - Permission-aware member role changes, removal, and invitation revocation
 - Public invitation preview and authenticated acceptance flow
+- Workspace-scoped Project CRUD with search, status filters, and deadline sorting
+- Permission-aware Project screens and real dashboard metrics
 
 Email-verification enforcement during login is intentionally disabled until a
 production Resend domain is configured. The email functionality remains in
@@ -195,6 +197,58 @@ In non-production environments, the create endpoint returns an
 `invitationUrl` so invitation flows can be tested while the Resend production
 domain is unavailable. Production responses never include that URL.
 
+## Project backend
+
+A project belongs to exactly one workspace and contains a trimmed 2–100
+character name, optional description up to 1,000 characters, hexadecimal
+color, optional ISO deadline, creator reference, and timestamps. Status is one
+of `active`, `on-hold`, `completed`, or `archived`. Project progress is not
+stored; it will be derived from tasks after the Task foundation exists.
+
+Indexes support workspace listing, status filtering, created/deadline sorting,
+and workspace project-name lookup. Deleting a workspace also removes its
+projects. Deleting a project never modifies users or workspace membership.
+
+All Project endpoints require a bearer token and workspace membership.
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api-v1/workspaces/:workspaceId/projects` | Owner, admin, member | Create a project |
+| `GET` | `/api-v1/workspaces/:workspaceId/projects` | Any member role | List workspace projects |
+| `GET` | `/api-v1/projects/:projectId` | Any member role | Read project details |
+| `PATCH` | `/api-v1/projects/:projectId` | Owner, admin, member | Update supported fields |
+| `DELETE` | `/api-v1/projects/:projectId` | Owner or admin | Delete a project |
+
+Creating a project:
+
+```json
+{
+  "name": "Website launch",
+  "description": "Prepare and publish the new product website",
+  "status": "active",
+  "deadline": "2026-09-30T12:00:00.000Z",
+  "color": "#2563EB"
+}
+```
+
+Updates accept any non-empty combination of `name`, `description`, `status`,
+`deadline`, and `color`. Send `deadline: null` to clear it. Workspace and
+creator values come from the authenticated route and cannot be overridden.
+
+Lists accept `status`, `search`, `sort`, and `order`. Search matches project
+names and descriptions. `sort` is `created` or `deadline`; `order` is `asc` or
+`desc`.
+
+| Capability | Owner | Admin | Member | Viewer |
+| --- | :---: | :---: | :---: | :---: |
+| Read and list projects | Yes | Yes | Yes | Yes |
+| Create projects | Yes | Yes | Yes | No |
+| Update projects | Yes | Yes | Yes | No |
+| Delete projects | Yes | Yes | No | No |
+
+Project-ID routes load the project’s workspace before applying centralized
+workspace role middleware, so changing an ID cannot bypass authorization.
+
 ## Workspace frontend
 
 Authenticated users can manage workspaces through these screens:
@@ -224,6 +278,24 @@ only for member and viewer accounts. Members and viewers see a read-only list.
 Pending invitations are visible to owners and admins, with revocation controls
 matching backend permissions. The backend remains the authorization source of
 truth.
+
+## Project frontend
+
+| Route | Screen |
+| --- | --- |
+| `/dashboard/projects` | Selected-workspace project list, search, filters, sorting, and creation |
+| `/dashboard/projects/:projectId` | Project metadata and future-tasks empty section |
+| `/dashboard/projects/:projectId/settings` | Permission-aware editing and deletion |
+
+The Project list uses the existing workspace context. Changing the header
+selection changes the query key and visible projects, and no Project request is
+issued without a selected workspace. React Hook Form and Zod validate project
+forms; TanStack Query updates detail caches and invalidates the relevant
+workspace lists after mutations.
+
+The dashboard derives total, active, completed, and seven-day deadline counts
+from real selected-workspace Project data. Tasks, Kanban, drag-and-drop, and
+task-derived progress remain intentionally reserved for Phase 2B.
 
 ## Verification commands
 
