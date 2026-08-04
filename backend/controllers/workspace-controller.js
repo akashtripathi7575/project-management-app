@@ -67,8 +67,13 @@ const getWorkspaces = async (req, res) => {
 };
 
 const getWorkspace = async (req, res) => {
-  await populateWorkspaceUsers(req.workspace);
-  res.status(200).json({ workspace: req.workspace });
+  try {
+    await populateWorkspaceUsers(req.workspace);
+    res.status(200).json({ workspace: req.workspace });
+  } catch (error) {
+    console.error("Get workspace error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
 };
 
 const updateWorkspace = async (req, res) => {
@@ -108,8 +113,13 @@ const deleteWorkspace = async (req, res) => {
 };
 
 const getWorkspaceMembers = async (req, res) => {
-  await populateWorkspaceUsers(req.workspace);
-  res.status(200).json({ members: req.workspace.members });
+  try {
+    await populateWorkspaceUsers(req.workspace);
+    res.status(200).json({ members: req.workspace.members });
+  } catch (error) {
+    console.error("Get workspace members error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
 };
 
 export {
