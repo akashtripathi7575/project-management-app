@@ -35,6 +35,9 @@ type Pages = {
   "/dashboard/workspaces": {
     params: {};
   };
+  "/dashboard/members": {
+    params: {};
+  };
   "/dashboard/workspaces/:workspaceId": {
     params: {
       "workspaceId": string;
@@ -50,7 +53,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+    page: "/" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
   };
   "routes/root/home.tsx": {
     id: "routes/root/home";
@@ -82,7 +85,7 @@ type RouteFiles = {
   };
   "routes/dashboard/dashboard-layout.tsx": {
     id: "routes/dashboard/dashboard-layout";
-    page: "/dashboard" | "/dashboard/workspaces" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+    page: "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
   };
   "routes/dashboard/dashboard.tsx": {
     id: "routes/dashboard/dashboard";
@@ -91,6 +94,10 @@ type RouteFiles = {
   "routes/dashboard/workspaces.tsx": {
     id: "routes/dashboard/workspaces";
     page: "/dashboard/workspaces";
+  };
+  "routes/dashboard/members.tsx": {
+    id: "routes/dashboard/members";
+    page: "/dashboard/members";
   };
   "routes/dashboard/workspace-details.tsx": {
     id: "routes/dashboard/workspace-details";
@@ -114,6 +121,7 @@ type RouteModules = {
   "routes/dashboard/dashboard-layout": typeof import("./app/routes/dashboard/dashboard-layout.tsx");
   "routes/dashboard/dashboard": typeof import("./app/routes/dashboard/dashboard.tsx");
   "routes/dashboard/workspaces": typeof import("./app/routes/dashboard/workspaces.tsx");
+  "routes/dashboard/members": typeof import("./app/routes/dashboard/members.tsx");
   "routes/dashboard/workspace-details": typeof import("./app/routes/dashboard/workspace-details.tsx");
   "routes/dashboard/workspace-settings": typeof import("./app/routes/dashboard/workspace-settings.tsx");
 };

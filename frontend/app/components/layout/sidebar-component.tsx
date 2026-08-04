@@ -38,7 +38,7 @@ const navItems = [
     title: "Members",
     href: "/dashboard/members",
     icon: Users,
-    available: false,
+    available: true,
   },
   {
     title: "Archived",

@@ -36,3 +36,8 @@ export const WorkspaceFormSchema = z.object({
     color: z.string().trim()
         .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Enter a valid hex color"),
 });
+
+export const InviteMemberSchema = z.object({
+    email: z.string().trim().toLowerCase().email("Enter a valid email address"),
+    role: z.enum(["admin", "member", "viewer"]),
+});

@@ -12,8 +12,8 @@ export default [
     layout("routes/dashboard/dashboard-layout.tsx", [
         route("dashboard", "routes/dashboard/dashboard.tsx"),
         route("dashboard/workspaces", "routes/dashboard/workspaces.tsx"),
+        route("dashboard/members", "routes/dashboard/members.tsx"),
         route("dashboard/workspaces/:workspaceId", "routes/dashboard/workspace-details.tsx"),
         route("dashboard/workspaces/:workspaceId/settings", "routes/dashboard/workspace-settings.tsx"),
     ]),
 ] satisfies RouteConfig;
-

@@ -1,4 +1,9 @@
-import type { User, Workspace, WorkspaceRole } from "@/types";
+import type {
+  InvitationRole,
+  User,
+  Workspace,
+  WorkspaceRole,
+} from "@/types";
 
 export const getUserId = (user: User | string) =>
   typeof user === "string" ? user : user.id ?? user._id ?? "";
@@ -33,3 +38,31 @@ export const formatWorkspaceDate = (value?: string) => {
 
 export const capitalizeRole = (role: WorkspaceRole | null) =>
   role ? `${role.charAt(0).toUpperCase()}${role.slice(1)}` : "No access";
+
+export const canInviteWorkspaceMembers = (role: WorkspaceRole | null) =>
+  role === "owner" || role === "admin";
+
+export const getInvitableWorkspaceRoles = (
+  role: WorkspaceRole | null,
+): InvitationRole[] => {
+  if (role === "owner") return ["admin", "member", "viewer"];
+  if (role === "admin") return ["member", "viewer"];
+  return [];
+};
+
+export const canManageWorkspaceMember = (
+  actorRole: WorkspaceRole | null,
+  targetRole: WorkspaceRole,
+) => {
+  if (targetRole === "owner") return false;
+  if (actorRole === "owner") return true;
+  return actorRole === "admin" && ["member", "viewer"].includes(targetRole);
+};
+
+export const getAssignableWorkspaceRoles = (
+  actorRole: WorkspaceRole | null,
+): InvitationRole[] => {
+  if (actorRole === "owner") return ["admin", "member", "viewer"];
+  if (actorRole === "admin") return ["member", "viewer"];
+  return [];
+};
