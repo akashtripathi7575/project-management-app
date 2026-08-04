@@ -5,11 +5,12 @@ import { SidebarComponent } from "@/components/layout/sidebar-component";
 import { Header } from "@/components/layout/header";
 import {
   WorkspaceProvider,
-  useWorkspace,
 } from "@/provider/workspace-context";
+import { useWorkspace } from "@/provider/workspace-context";
+import { CreateWorkspaceDialog } from "@/components/create-workspace-dialog";
 
 const DashboardContent = () => {
-  const { selectedWorkspace, selectWorkspace } = useWorkspace();
+  const { selectedWorkspace } = useWorkspace();
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
 
   return (
@@ -17,14 +18,16 @@ const DashboardContent = () => {
       <SidebarComponent currentWorkspace={selectedWorkspace} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
-          onWorkspaceSelected={selectWorkspace}
-          selectedWorkspace={selectedWorkspace}
           onCreateWorkspace={() => setIsCreatingWorkspace(true)}
         />
         <main className="flex-1 bg-muted/40 p-4 md:p-6">
           <Outlet />
         </main>
       </div>
+      <CreateWorkspaceDialog
+        open={isCreatingWorkspace}
+        onOpenChange={setIsCreatingWorkspace}
+      />
     </div>
   );
 };
