@@ -37,7 +37,7 @@ export const Header = ({
         ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="max-w-56 justify-start">
+            <Button variant="outline" className="min-w-0 max-w-44 justify-start sm:max-w-56">
                 {selectedWorkspace ? (
                     <>
                     {selectedWorkspace.color && (
@@ -46,7 +46,7 @@ export const Header = ({
                           name={selectedWorkspace.name}
                         />
                 )}
-                <span className="font-medium">{selectedWorkspace?.name}</span>
+                <span className="min-w-0 truncate font-medium">{selectedWorkspace?.name}</span>
                 </>
                 ) : (
                 <span className="font-medium">No workspace selected</span>
