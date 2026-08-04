@@ -1,66 +1,154 @@
 import type { Workspace } from "@/types";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
-import { useAuth } from "@/provider/auth-context";
 import {
-  LayoutDashboard,
-  FolderOpen,
-  CheckSquare,
-  Users,
   Archive,
-  Settings,
-  Workflow,
+  CheckSquare,
   ChevronsRight,
+  FolderOpen,
+  LayoutDashboard,
+  Settings,
+  Users,
+  Workflow,
 } from "lucide-react";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import { Button } from "../ui/button";
+
+const navItems = [
+  {
+    title: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    available: true,
+  },
+  {
+    title: "Workspaces",
+    href: "/dashboard/workspaces",
+    icon: FolderOpen,
+    available: false,
+  },
+  {
+    title: "My Tasks",
+    href: "/dashboard/my-tasks",
+    icon: CheckSquare,
+    available: false,
+  },
+  {
+    title: "Members",
+    href: "/dashboard/members",
+    icon: Users,
+    available: false,
+  },
+  {
+    title: "Archived",
+    href: "/dashboard/archived",
+    icon: Archive,
+    available: false,
+  },
+  {
+    title: "Settings",
+    href: "/dashboard/settings",
+    icon: Settings,
+    available: false,
+  },
+] as const;
 
 export const SidebarComponent = ({
   currentWorkspace,
 }: {
   currentWorkspace: Workspace | null;
 }) => {
-  const { user, logout } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const navItems = [
-    { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { title: "Workspaces", href: "/dashboard/workspaces", icon: FolderOpen },
-    { title: "My Tasks", href: "/dashboard/my-tasks", icon: CheckSquare },
-    { title: "Members", href: "/dashboard/members", icon: Users },
-    { title: "Achieved", href: "/dashboard/achieved", icon: Archive },
-    { title: "Settings", href: "/dashboard/settings", icon: Settings },
-  ];
-
   return (
-    <div
-      className={`flex flex-col border-r bg-sidebar transition-all duration-300 ${isCollapsed ? "w-16 md:w-20" : "w-16 md:w-60"}`}
+    <aside
+      className={cn(
+        "flex min-h-screen shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-300",
+        isCollapsed ? "w-16 md:w-20" : "w-16 md:w-60",
+      )}
     >
-      <div className="flex h-14 items-center border-b px-4 md-4">
-        <Link to="/dashboard" className="flex items-center gap-2">
+      <div className="flex h-14 items-center border-b px-3 md:px-4">
+        <Link
+          to="/dashboard"
+          className="flex min-w-0 items-center gap-2"
+          aria-label="FlowDesk dashboard"
+        >
+          <Workflow className="size-6 shrink-0 text-blue-600" />
           {!isCollapsed && (
-            <div className="flex items-center gap-2">
-              <Workflow className="size-6 text-blue-600" />
-              <span className="font-semibold text-lg hidden md:block">
-                FlowDesk
-              </span>
-            </div>
+            <span className="hidden truncate text-lg font-semibold md:block">
+              FlowDesk
+            </span>
           )}
-
-          {isCollapsed && <Workflow className="size-6 text-blue-600" />}
         </Link>
         <Button
-          variant={"ghost"}
+          type="button"
+          variant="ghost"
           size="icon"
-          className="ml-auto hidden md:block"
-          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="ml-auto hidden md:inline-flex"
+          onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!isCollapsed}
         >
-          {isCollapsed ? (
-            <ChevronsRight className="size-4" />
-          ) : (
-            <ChevronsRight className="size-4 rotate-180" />
-          )}
+          <ChevronsRight
+            className={cn("size-4", !isCollapsed && "rotate-180")}
+          />
         </Button>
       </div>
-    </div>
+
+      <nav className="flex-1 space-y-1 p-2" aria-label="Dashboard navigation">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+
+          if (!item.available) {
+            return (
+              <div
+                key={item.href}
+                className="flex h-10 cursor-not-allowed items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground opacity-60"
+                title={`${item.title} is coming soon`}
+                aria-disabled="true"
+              >
+                <Icon className="size-5 shrink-0" />
+                {!isCollapsed && (
+                  <>
+                    <span className="hidden truncate md:block">{item.title}</span>
+                    <span className="ml-auto hidden text-[10px] uppercase tracking-wide md:block">
+                      Soon
+                    </span>
+                  </>
+                )}
+              </div>
+            );
+          }
+
+          return (
+            <NavLink
+              key={item.href}
+              to={item.href}
+              end
+              title={isCollapsed ? item.title : undefined}
+              className={({ isActive }) =>
+                cn(
+                  "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  isActive &&
+                    "bg-sidebar-accent text-sidebar-accent-foreground",
+                )
+              }
+            >
+              <Icon className="size-5 shrink-0" />
+              {!isCollapsed && (
+                <span className="hidden truncate md:block">{item.title}</span>
+              )}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {!isCollapsed && currentWorkspace && (
+        <div className="hidden border-t p-4 md:block">
+          <p className="text-xs text-muted-foreground">Current workspace</p>
+          <p className="truncate text-sm font-medium">{currentWorkspace.name}</p>
+        </div>
+      )}
+    </aside>
   );
 };
