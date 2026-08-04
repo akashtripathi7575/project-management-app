@@ -20,6 +20,8 @@ workspace-scoped project management, and task/Kanban workflows.
 - Workspace-scoped Project CRUD with search, status filters, and deadline sorting
 - Permission-aware Project screens and real dashboard metrics
 - Workspace-authorized Task CRUD, assignees, filters, My Tasks, and Kanban ordering
+- Pointer, touch, and keyboard Kanban drag-and-drop with optimistic updates
+- Direct task details with subtasks, comments, and an activity timeline
 - Task-derived project progress with no stored or manually editable percentage
 
 Email-verification enforcement during login is intentionally disabled until a
@@ -256,8 +258,10 @@ workspace role middleware, so changing an ID cannot bypass authorization.
 A task belongs to one Project and that Project's Workspace. It stores a trimmed
 2-150 character title, optional description, status, priority, Workspace-member
 assignees, optional due date, up to ten normalized labels, creator, numeric
-order, and timestamps. Status is `todo`, `in-progress`, `review`, or `done`;
-priority is `low`, `medium`, `high`, or `critical`.
+order, embedded checklist items, an optimistic-concurrency version, and
+timestamps. Status is `todo`, `in-progress`, `review`, or `done`; priority is
+`low`, `medium`, `high`, or `critical`. Comments and activity entries are stored
+separately and remain scoped through Task to Project to Workspace.
 
 | Method | Endpoint | Access | Purpose |
 | --- | --- | --- | --- |
@@ -267,6 +271,14 @@ priority is `low`, `medium`, `high`, or `critical`.
 | `PATCH` | `/api-v1/tasks/:taskId` | Owner, admin, member | Update supported fields |
 | `PATCH` | `/api-v1/tasks/:taskId/move` | Owner, admin, member | Change task status and order |
 | `DELETE` | `/api-v1/tasks/:taskId` | Owner/admin; creator if member | Delete a task |
+| `POST` | `/api-v1/tasks/:taskId/subtasks` | Owner, admin, member | Add a checklist item |
+| `PATCH` | `/api-v1/tasks/:taskId/subtasks/:subtaskId` | Owner, admin, member | Rename or complete a checklist item |
+| `DELETE` | `/api-v1/tasks/:taskId/subtasks/:subtaskId` | Owner, admin, member | Delete a checklist item |
+| `GET` | `/api-v1/tasks/:taskId/comments` | Any member role | List task comments |
+| `POST` | `/api-v1/tasks/:taskId/comments` | Owner, admin, member | Add a plain-text comment |
+| `PATCH` | `/api-v1/tasks/:taskId/comments/:commentId` | Comment author | Edit a comment |
+| `DELETE` | `/api-v1/tasks/:taskId/comments/:commentId` | Author, owner, or admin | Delete a comment |
+| `GET` | `/api-v1/tasks/:taskId/activity` | Any member role | Read the task activity timeline |
 | `GET` | `/api-v1/workspaces/:workspaceId/my-tasks` | Any member role | List the caller's assigned tasks |
 
 Task-ID routes resolve Task to Project to Workspace and reject mismatched
@@ -274,11 +286,12 @@ references before role checks. Only current Workspace members can be assigned.
 Viewers are read-only. Owners and admins may delete any task; members may
 delete only tasks they created.
 
-Ordering uses sparse numeric values with a default gap of 1,024. A move writes
-only the moved task's status and order. Queries always use `_id` as a stable
-tie-breaker, so duplicate order values cannot hide tasks or make rendering
-nondeterministic. Clients may insert between adjacent values and periodically
-rebalance a column in a later phase; no full-project rewrite is required now.
+Ordering uses sparse numeric values with a default gap of 1,024. Move requests
+send the task version plus nullable previous/next neighbor IDs. The server
+validates that those neighbors belong to the target Project and status, derives
+the new position, and normalizes only that column when gaps become too small.
+Stale versions return `409` instead of silently overwriting another move.
+Queries use `(order, _id)` as a deterministic sort.
 
 Task lists support status, priority, assignee, due-date range, search, sorting,
 and completed-task inclusion. Project progress is calculated as
@@ -322,6 +335,7 @@ truth.
 | `/dashboard/projects/:projectId` | Project metadata, task progress, and Kanban board |
 | `/dashboard/projects/:projectId/settings` | Permission-aware editing and deletion |
 | `/dashboard/my-tasks` | Selected-workspace tasks assigned to the current user |
+| `/dashboard/tasks/:taskId` | Direct task details, checklist, comments, and activity |
 
 The Project list uses the existing workspace context. Changing the header
 selection changes the query key and visible projects, and no Project request is
@@ -330,10 +344,21 @@ forms; TanStack Query updates detail caches and invalidates the relevant
 workspace lists after mutations.
 
 The dashboard derives total, active, completed, and seven-day deadline counts
-from real selected-workspace Project data. The Project board uses accessible
-buttons for status movement and supports create, edit, delete, search, and
-priority filtering without adding a drag-and-drop dependency. The backend is
-the authorization source of truth for every action.
+from real selected-workspace Project data. The Project board supports pointer,
+touch, and keyboard drag-and-drop through `@dnd-kit`, with a drag overlay and
+accessible move buttons as a reliable fallback. TanStack Query updates project,
+My Tasks, and task-detail caches optimistically, rolls back failed moves, and
+reconciles the server's authoritative order and version. Create, edit, delete,
+search, and priority filtering remain permission-aware; the backend is the
+authorization source of truth for every action.
+
+Task details expose the task's project/workspace context, status, priority,
+assignees, dates, labels, creator, description, and overdue state. Owners,
+admins, and members can manage checklist items and add comments. Comment authors
+can edit their own comments, while owners and admins can moderate deletions.
+Viewers can read task data, checklists, comments, and activity but receive no
+mutation controls. Checklist completion is intentionally independent of
+top-level Project progress, which continues to count only Tasks in `done`.
 
 ## Verification commands
 
@@ -407,3 +432,9 @@ FlowDesk/
 - Phase 1C cleanup removed both temporary users, the workspace, and both
   invitation documents. Atlas follow-up counts were zero for all three record
   types.
+- Phase 2C live checks covered real pointer and keyboard reordering, movement
+  into an empty column, fallback buttons, same-column persistence, optimistic
+  rollback after a forced stale-version conflict, direct Task navigation,
+  checklist and comment editing, activity generation, and viewer read-only
+  rendering. Temporary Atlas records created for this checkpoint were removed
+  after verification.
