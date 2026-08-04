@@ -54,13 +54,15 @@ const makeTask = (overrides = {}) => {
     workspace: overrides.workspace ?? IDS.workspace, status: overrides.status ?? "todo",
     priority: overrides.priority ?? "medium", assignees: overrides.assignees ?? [], dueDate: overrides.dueDate ?? null,
     labels: overrides.labels ?? [], createdBy: overrides.createdBy ?? IDS.owner, order: overrides.order ?? 1024,
+    __v: overrides.__v ?? 0,
     createdAt: new Date(), updatedAt: new Date(),
-    async save() { this.updatedAt = new Date(); tasks.set(id(this._id), this); return this; },
+    async save() { this.updatedAt = new Date(); this.__v += 1; tasks.set(id(this._id), this); return this; },
     async deleteOne() { tasks.delete(id(this._id)); }, async populate() { return this; },
   };
   tasks.set(id(task._id), task); return task;
 };
 const matches = (task, filter) => {
+  if (filter._id?.$ne && id(task._id) === id(filter._id.$ne)) return false;
   if (filter.project && id(task.project) !== id(filter.project)) return false;
   if (filter.workspace && id(task.workspace) !== id(filter.workspace)) return false;
   if (filter.assignees && !task.assignees.map(id).includes(id(filter.assignees))) return false;
@@ -137,19 +139,81 @@ test("invalid and missing task IDs return clean errors", async () => {
 });
 test("member updates and moves a task", async () => {
   makeTask({ _id: IDS.task });
-  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.member, { priority: "critical" })).body.task.priority, "critical");
-  const moved = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.member, { status: "review", order: 512 });
+  const updated = await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.member, { priority: "critical" });
+  assert.equal(updated.body.task.priority, "critical");
+  const moved = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.member, { status: "review", order: 512, version: updated.body.task.__v });
   assert.equal(moved.status, 200); assert.equal(moved.body.task.status, "review"); assert.equal(moved.body.task.order, 512);
 });
 test("viewer cannot update or move tasks", async () => {
   makeTask({ _id: IDS.task });
   assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.viewer, { priority: "high" })).status, 403);
-  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.viewer, { status: "done", order: 1 })).status, 403);
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.viewer, { status: "done", order: 1, version: 0 })).status, 403);
 });
 test("empty updates and invalid moves are rejected", async () => {
   makeTask({ _id: IDS.task });
   assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.owner, {})).status, 400);
-  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, { status: "blocked", order: -1 })).status, 400);
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, { status: "blocked", order: -1, version: 0 })).status, 400);
+});
+
+test("same-column reorder calculates a beginning order", async () => {
+  const first = makeTask({ order: 1024 });
+  makeTask({ order: 2048 });
+  makeTask({ _id: IDS.task, order: 3072 });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.member, {
+    status: "todo", previousTaskId: null, nextTaskId: id(first._id), version: 0,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.task.order, 512);
+});
+
+test("cross-column reorder moves between adjacent tasks", async () => {
+  const previous = makeTask({ status: "review", order: 1024 });
+  const next = makeTask({ status: "review", order: 2048 });
+  makeTask({ _id: IDS.task, status: "todo" });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.admin, {
+    status: "review", previousTaskId: id(previous._id), nextTaskId: id(next._id), version: 0,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.task.status, "review");
+  assert.equal(response.body.task.order, 1536);
+});
+
+test("moving into an empty column receives the default order", async () => {
+  makeTask({ _id: IDS.task, status: "todo" });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, {
+    status: "done", previousTaskId: null, nextTaskId: null, version: 0,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.task.order, 1024);
+});
+
+test("invalid neighbor references are rejected", async () => {
+  makeTask({ _id: IDS.task });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, {
+    status: "review", previousTaskId: new mongoose.Types.ObjectId().toString(), nextTaskId: null, version: 0,
+  });
+  assert.equal(response.status, 400);
+});
+
+test("small ordering gaps normalize only the target column", async () => {
+  const previous = makeTask({ status: "review", order: 1 });
+  const next = makeTask({ status: "review", order: 1.0000001 });
+  const untouched = makeTask({ status: "todo", order: 77 });
+  makeTask({ _id: IDS.task, status: "todo", order: 2048 });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, {
+    status: "review", previousTaskId: id(previous._id), nextTaskId: id(next._id), version: 0,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.task.order, 1536);
+  assert.equal(untouched.order, 77);
+});
+
+test("stale move versions return a conflict", async () => {
+  makeTask({ _id: IDS.task, __v: 2 });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.owner, {
+    status: "done", previousTaskId: null, nextTaskId: null, version: 1,
+  });
+  assert.equal(response.status, 409);
 });
 test("owner and admin can delete any task", async () => {
   for (const role of ["owner", "admin"]) { makeTask({ _id: IDS.task, createdBy: IDS.member }); assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}`, IDS[role])).status, 200); }

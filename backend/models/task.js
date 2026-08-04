@@ -25,7 +25,7 @@ const taskSchema = new mongoose.Schema(
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     order: { type: Number, required: true, default: TASK_ORDER_GAP, min: 0 },
   },
-  { timestamps: true },
+  { timestamps: true, optimisticConcurrency: true },
 );
 
 taskSchema.index({ project: 1, status: 1, order: 1, _id: 1 });

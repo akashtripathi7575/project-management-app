@@ -54,7 +54,16 @@ const taskFieldsSchema = {
 const createTaskSchema = z.object(taskFieldsSchema).strict();
 const updateTaskSchema = z.object({ ...taskFieldsSchema, title: taskFieldsSchema.title.optional() }).strict()
   .refine((data) => Object.keys(data).length > 0, { message: "At least one task field is required" });
-const moveTaskSchema = z.object({ status: taskStatusSchema, order: z.number().finite().min(0) }).strict();
+const moveTaskSchema = z.object({
+  status: taskStatusSchema,
+  version: z.number().int().min(0),
+  previousTaskId: objectIdSchema("previous task").nullable().optional(),
+  nextTaskId: objectIdSchema("next task").nullable().optional(),
+  order: z.number().finite().min(0).optional(),
+}).strict().refine(
+  (data) => data.order !== undefined || data.previousTaskId !== undefined || data.nextTaskId !== undefined,
+  { message: "A task position is required" },
+);
 const taskIdParamSchema = z.object({ taskId: objectIdSchema("task") });
 const taskListQuerySchema = z.object({
   status: taskStatusSchema.optional(),

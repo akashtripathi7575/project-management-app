@@ -9,6 +9,7 @@ const taskPopulation = [
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const normalizeLabels = (labels = []) => [...new Set(labels.map((label) => label.trim().toLowerCase()).filter(Boolean))];
+const MIN_ORDER_GAP = 0.000001;
 const workspaceMemberIds = (workspace) => new Set(workspace.members.map((member) => (member.user?._id ?? member.user).toString()));
 
 const validateAssignees = (workspace, assignees = []) => {
@@ -119,15 +120,76 @@ const updateTask = async (req, res) => {
   }
 };
 
+const normalizeTaskColumn = async (req, status, tasks) => {
+  for (const [index, task] of tasks.entries()) {
+    const nextOrder = (index + 1) * TASK_ORDER_GAP;
+    if (task.order === nextOrder) continue;
+    task.order = nextOrder;
+    await task.save();
+  }
+};
+
+const calculateTaskOrder = async (req, status) => {
+  const tasks = await Task.find({
+    project: req.project._id,
+    workspace: req.workspace._id,
+    status,
+    _id: { $ne: req.task._id },
+  }).sort({ order: 1, _id: 1 });
+  const previousId = req.body.previousTaskId ?? null;
+  const nextId = req.body.nextTaskId ?? null;
+
+  if (!previousId && !nextId) return req.body.order ?? TASK_ORDER_GAP;
+
+  const findIndex = (taskId) => tasks.findIndex((task) => idsMatch(task._id, taskId));
+  let previousIndex = previousId ? findIndex(previousId) : -1;
+  let nextIndex = nextId ? findIndex(nextId) : -1;
+  if ((previousId && previousIndex < 0) || (nextId && nextIndex < 0)) {
+    const error = new Error("Task position references must belong to the target column.");
+    error.status = 400;
+    throw error;
+  }
+  if (previousId && nextId && nextIndex !== previousIndex + 1) {
+    const error = new Error("Task position references must be adjacent and ordered.");
+    error.status = 400;
+    throw error;
+  }
+
+  let previous = previousIndex >= 0 ? tasks[previousIndex] : null;
+  let next = nextIndex >= 0 ? tasks[nextIndex] : null;
+  const needsNormalization =
+    (previous && next && next.order - previous.order <= MIN_ORDER_GAP) ||
+    (!previous && next && next.order <= MIN_ORDER_GAP);
+
+  if (needsNormalization) {
+    await normalizeTaskColumn(req, status, tasks);
+    previousIndex = previousId ? findIndex(previousId) : -1;
+    nextIndex = nextId ? findIndex(nextId) : -1;
+    previous = previousIndex >= 0 ? tasks[previousIndex] : null;
+    next = nextIndex >= 0 ? tasks[nextIndex] : null;
+  }
+
+  if (previous && next) return previous.order + (next.order - previous.order) / 2;
+  if (previous) return previous.order + TASK_ORDER_GAP;
+  return next ? next.order / 2 : TASK_ORDER_GAP;
+};
+
 const moveTask = async (req, res) => {
-  req.task.status = req.body.status;
-  req.task.order = req.body.order;
   try {
+    if (req.task.__v !== req.body.version) {
+      return res.status(409).json({ message: "This task changed since it was loaded. Refresh and try again." });
+    }
+    req.task.status = req.body.status;
+    req.task.order = await calculateTaskOrder(req, req.body.status);
     await req.task.save();
     await req.task.populate(taskPopulation);
     res.status(200).json({ message: "Task moved successfully.", task: req.task });
   } catch (error) {
     if (handleTaskWriteError(error, res)) return;
+    if (error?.name === "VersionError") {
+      return res.status(409).json({ message: "This task changed during the move. Refresh and try again." });
+    }
+    if (error?.status) return res.status(error.status).json({ message: error.message });
     console.error("Move task error:", error);
     res.status(500).json({ message: "Internal server error." });
   }
