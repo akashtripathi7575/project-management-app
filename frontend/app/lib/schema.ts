@@ -26,3 +26,13 @@ export const ResetPasswordSchema = z.object({
     message: "Passwords do not match",
     path: ["confirmPassword"],
 });
+
+export const WorkspaceFormSchema = z.object({
+    name: z.string().trim()
+        .min(2, "Workspace name must be at least 2 characters")
+        .max(80, "Workspace name must be at most 80 characters"),
+    description: z.string().trim()
+        .max(500, "Description must be at most 500 characters"),
+    color: z.string().trim()
+        .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Enter a valid hex color"),
+});
