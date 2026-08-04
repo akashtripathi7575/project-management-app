@@ -56,7 +56,7 @@ const SignUp = () => {
           </CardTitle>
           <CardDescription className="leading-6">Create your account and start organizing work.</CardDescription>
         </CardHeader>
-        <CardContent className="px-0"> 
+        <CardContent className="px-0">
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">

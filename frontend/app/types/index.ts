@@ -61,4 +61,27 @@ export interface Project {
     createdBy: User | string;
     createdAt: string;
     updatedAt: string;
+    totalTasks?: number;
+    completedTasks?: number;
+    progress?: number;
+}
+
+export type TaskStatus = "todo" | "in-progress" | "review" | "done";
+export type TaskPriority = "low" | "medium" | "high" | "critical";
+
+export interface Task {
+    _id: string;
+    title: string;
+    description: string;
+    project: Pick<Project, "_id" | "name" | "color" | "status"> | string;
+    workspace: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+    assignees: User[];
+    dueDate: string | null;
+    labels: string[];
+    createdBy: User | string;
+    order: number;
+    createdAt: string;
+    updatedAt: string;
 }

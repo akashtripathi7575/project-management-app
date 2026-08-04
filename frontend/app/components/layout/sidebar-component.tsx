@@ -39,7 +39,7 @@ const navItems = [
     title: "My Tasks",
     href: "/dashboard/my-tasks",
     icon: CheckSquare,
-    available: false,
+    available: true,
   },
   {
     title: "Members",

@@ -49,3 +49,13 @@ export const ProjectFormSchema = z.object({
     deadline: z.string(),
     color: z.string().trim().regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Enter a valid hex color"),
 });
+
+export const TaskFormSchema = z.object({
+    title: z.string().trim().min(2, "Task title must be at least 2 characters").max(150, "Task title must be at most 150 characters"),
+    description: z.string().trim().max(3000, "Description must be at most 3000 characters"),
+    status: z.enum(["todo", "in-progress", "review", "done"]),
+    priority: z.enum(["low", "medium", "high", "critical"]),
+    assignees: z.array(z.string()),
+    dueDate: z.string(),
+    labels: z.string().max(320, "Use at most 10 short labels"),
+});
