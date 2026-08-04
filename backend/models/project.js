@@ -56,6 +56,7 @@ const projectSchema = new mongoose.Schema(
 projectSchema.index({ workspace: 1, createdAt: -1 });
 projectSchema.index({ workspace: 1, status: 1, createdAt: -1 });
 projectSchema.index({ workspace: 1, deadline: 1 });
+projectSchema.index({ workspace: 1, name: 1 });
 
 const Project = mongoose.model("Project", projectSchema);
 

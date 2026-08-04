@@ -239,6 +239,10 @@ test("invalid project name is rejected", async () => {
   assert.equal((await request("POST", `/api-v1/workspaces/${IDS.workspace}/projects`, IDS.owner, { name: "x" })).status, 400);
 });
 
+test("invalid workspace ID is rejected for project listing", async () => {
+  assert.equal((await request("GET", "/api-v1/workspaces/not-an-id/projects", IDS.owner)).status, 400);
+});
+
 test("invalid project status is rejected", async () => {
   assert.equal((await request("POST", `/api-v1/workspaces/${IDS.workspace}/projects`, IDS.owner, { name: "Launch", status: "blocked" })).status, 400);
 });
@@ -256,6 +260,13 @@ test("member can read project details", async () => {
   const response = await request("GET", `/api-v1/projects/${project._id}`, IDS.member);
   assert.equal(response.status, 200);
   assert.equal(response.body.project.name, project.name);
+});
+
+test("archived projects remain readable", async () => {
+  makeProject({ _id: IDS.project, status: "archived" });
+  const response = await request("GET", `/api-v1/projects/${IDS.project}`, IDS.viewer);
+  assert.equal(response.status, 200);
+  assert.equal(response.body.project.status, "archived");
 });
 
 test("invalid project ID is rejected", async () => {
@@ -277,6 +288,15 @@ test("member can update a project", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.body.project.status, "completed");
 });
+
+for (const role of ["owner", "admin"]) {
+  test(`${role} can update a project`, async () => {
+    makeProject({ _id: IDS.project });
+    const response = await request("PATCH", `/api-v1/projects/${IDS.project}`, IDS[role], { name: `${role} update` });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.project.name, `${role} update`);
+  });
+}
 
 test("viewer cannot update a project", async () => {
   makeProject({ _id: IDS.project });
@@ -307,4 +327,16 @@ test("member cannot delete a project", async () => {
   makeProject({ _id: IDS.project });
   assert.equal((await request("DELETE", `/api-v1/projects/${IDS.project}`, IDS.member)).status, 403);
   assert.equal(projects.has(IDS.project), true);
+});
+
+test("viewer cannot delete a project", async () => {
+  makeProject({ _id: IDS.project });
+  assert.equal((await request("DELETE", `/api-v1/projects/${IDS.project}`, IDS.viewer)).status, 403);
+});
+
+test("deleting a project leaves workspace membership unchanged", async () => {
+  makeProject({ _id: IDS.project });
+  const before = workspaces.get(IDS.workspace).members.map((member) => ({ ...member }));
+  await request("DELETE", `/api-v1/projects/${IDS.project}`, IDS.owner);
+  assert.deepEqual(workspaces.get(IDS.workspace).members, before);
 });
