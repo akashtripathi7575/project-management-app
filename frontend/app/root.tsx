@@ -9,7 +9,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
-import React from "react";
+import type { ReactNode } from "react";
 import ReactQueryProvider from "./provider/react-query-provider";
 
 export const links: Route.LinksFunction = () => [
@@ -25,7 +25,7 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-export function Layout({ children }: { children: React.ReactNode }) {
+export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>

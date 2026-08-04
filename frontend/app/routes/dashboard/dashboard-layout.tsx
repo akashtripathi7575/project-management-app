@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Navigate, Outlet } from "react-router";
 import { useAuth } from "@/provider/auth-context";
 import { SidebarComponent } from "@/components/layout/sidebar-component";

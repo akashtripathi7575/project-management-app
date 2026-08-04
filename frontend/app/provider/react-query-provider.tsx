@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import React from "react";
+import type { FC, ReactNode } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider } from "./auth-context";
 
 export const queryClient = new QueryClient();
 
-const ReactQueryProvider: React.FC<{ children: React.ReactNode }> = ({
+const ReactQueryProvider: FC<{ children: ReactNode }> = ({
   children,
 }) => {
   return (
