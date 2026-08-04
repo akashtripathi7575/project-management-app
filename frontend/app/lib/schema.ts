@@ -41,3 +41,11 @@ export const InviteMemberSchema = z.object({
     email: z.string().trim().toLowerCase().email("Enter a valid email address"),
     role: z.enum(["admin", "member", "viewer"]),
 });
+
+export const ProjectFormSchema = z.object({
+    name: z.string().trim().min(2, "Project name must be at least 2 characters").max(100, "Project name must be at most 100 characters"),
+    description: z.string().trim().max(1000, "Description must be at most 1000 characters"),
+    status: z.enum(["active", "on-hold", "completed", "archived"]),
+    deadline: z.string(),
+    color: z.string().trim().regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Enter a valid hex color"),
+});

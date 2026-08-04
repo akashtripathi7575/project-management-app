@@ -47,3 +47,18 @@ export interface WorkspaceInvitation {
     createdAt: string;
     updatedAt: string;
 }
+
+export type ProjectStatus = "active" | "on-hold" | "completed" | "archived";
+
+export interface Project {
+    _id: string;
+    name: string;
+    description: string;
+    workspace: Pick<Workspace, "_id" | "name" | "color"> | string;
+    status: ProjectStatus;
+    deadline: string | null;
+    color: string;
+    createdBy: User | string;
+    createdAt: string;
+    updatedAt: string;
+}
