@@ -2,9 +2,8 @@
 
 FlowDesk is an in-progress full-stack project-management application built
 with React Router, TypeScript, Express, and MongoDB. The current version
-contains the authentication foundation and protected dashboard shell.
-The backend Workspace foundation is implemented; frontend workspace
-integration, projects, and tasks are planned for later phases.
+contains authentication, protected workspaces, and workspace collaboration.
+Projects and tasks are planned for later phases.
 
 ## Current features
 
@@ -15,6 +14,9 @@ integration, projects, and tasks are planned for later phases.
 - Protected dashboard with a responsive, collapsible sidebar
 - Protected Workspace CRUD APIs with centralized role authorization
 - Workspace selector, creation flow, list, details, members, and settings UI
+- Secure workspace invitations with seven-day expiry and development links
+- Permission-aware member role changes, removal, and invitation revocation
+- Public invitation preview and authenticated acceptance flow
 
 Email-verification enforcement during login is intentionally disabled until a
 production Resend domain is configured. The email functionality remains in
@@ -26,7 +28,7 @@ place; this is a deferred production configuration, not a removed feature.
 - npm
 - MongoDB running locally or a reachable MongoDB Atlas database
 - An Arcjet key for the authentication endpoints
-- A Resend API key to send verification and password-reset emails
+- A Resend API key to send verification, reset, and workspace-invitation emails
 
 The repository was verified with Node.js 22 and npm 10.
 
@@ -66,7 +68,7 @@ Replace the placeholder values in `backend/.env`. Never commit either real
 | `JWT_SECRET` | Long private value used to sign authentication tokens |
 | `ARCJET_ENV` | Arcjet environment, normally `development` locally |
 | `ARCJET_KEY` | Arcjet site key used by authentication protection |
-| `RESEND_API` | Resend API key used by verification and reset emails |
+| `RESEND_API` | Resend API key used by verification, reset, and invitation emails |
 
 ### Frontend variables
 
@@ -127,6 +129,13 @@ All Workspace endpoints require a valid bearer token.
 | `PUT` | `/api-v1/workspaces/:workspaceId` | Owner or admin | Update name, description, or color |
 | `DELETE` | `/api-v1/workspaces/:workspaceId` | Owner only | Delete the workspace document |
 | `GET` | `/api-v1/workspaces/:workspaceId/members` | Any member role | Read membership |
+| `PATCH` | `/api-v1/workspaces/:workspaceId/members/:memberId/role` | Owner or admin | Change a permitted non-owner role |
+| `DELETE` | `/api-v1/workspaces/:workspaceId/members/:memberId` | Owner or admin | Remove a permitted non-owner member |
+| `POST` | `/api-v1/workspaces/:workspaceId/invitations` | Owner or admin | Invite a user with a permitted role |
+| `GET` | `/api-v1/workspaces/:workspaceId/invitations` | Owner or admin | List pending invitations |
+| `DELETE` | `/api-v1/workspaces/:workspaceId/invitations/:invitationId` | Owner or admin | Revoke a permitted invitation |
+| `GET` | `/api-v1/invitations/:token` | Public token holder | Preview an invitation |
+| `POST` | `/api-v1/invitations/:token/accept` | Authenticated invited user | Accept an invitation |
 
 Creating a workspace:
 
@@ -157,13 +166,34 @@ accepted by the general update endpoint.
 | Read workspace and members | Yes | Yes | Yes | Yes |
 | Manage normal workspace content later | Yes | Yes | Yes | No |
 | Manage workspace settings | Yes | Yes | No | No |
-| Manage non-owner members later | Yes | Yes | No | No |
-| Remove or change the owner | Yes | No | No | No |
+| Invite admins | Yes | No | No | No |
+| Invite members or viewers | Yes | Yes | No | No |
+| Manage admins | Yes | No | No | No |
+| Manage members or viewers | Yes | Yes | No | No |
+| Remove or change the owner | No | No | No | No |
 | Delete workspace | Yes | No | No | No |
 
 Permission resolution is centralized in
-`backend/middleware/workspace-auth.js`. Invitation and member-management
-endpoints are intentionally deferred to the next workspace slice.
+`backend/middleware/workspace-auth.js`. Admins cannot create or manage admin
+invitations, promote users to admin, or modify another admin. Ownership
+transfer remains intentionally outside this phase.
+
+### Invitation security
+
+Workspace invitations are stored in a separate collection. FlowDesk generates
+a cryptographically secure 32-byte token, stores only its SHA-256 hash, and
+places the raw token only in the acceptance URL. Invitations expire after
+seven days and move through `pending`, `accepted`, `revoked`, or `expired`
+states. One pending invitation is allowed per workspace and normalized email.
+
+Acceptance requires a signed-in account with the exact normalized invited
+email. A MongoDB transaction adds the membership and marks the invitation
+accepted together. Revoked, expired, accepted, mismatched-email, and duplicate
+membership attempts are rejected.
+
+In non-production environments, the create endpoint returns an
+`invitationUrl` so invitation flows can be tested while the Resend production
+domain is unavailable. Production responses never include that URL.
 
 ## Workspace frontend
 
@@ -174,6 +204,8 @@ Authenticated users can manage workspaces through these screens:
 | `/dashboard/workspaces` | Workspace list, empty state, selection, and creation |
 | `/dashboard/workspaces/:workspaceId` | Workspace details and read-only members list |
 | `/dashboard/workspaces/:workspaceId/settings` | Permission-aware editing and deletion |
+| `/dashboard/members` | Members, roles, removal, invitations, and invite dialog |
+| `/invitations/:token` | Public preview, authentication handoff, and acceptance |
 
 The header selector is backed by TanStack Query and the real Workspace API.
 The selected workspace ID is stored under `flowdesk:selected-workspace` in
@@ -187,8 +219,11 @@ header selector. Only owners and admins receive editing controls, and only the
 owner receives workspace deletion controls. These UI checks improve usability;
 the backend remains the source of truth for authorization.
 
-Membership is read-only in this phase. Invitations, role changes, member
-removal, and ownership transfer are intentionally deferred.
+Owners receive controls for every non-owner member. Admins receive controls
+only for member and viewer accounts. Members and viewers see a read-only list.
+Pending invitations are visible to owners and admins, with revocation controls
+matching backend permissions. The backend remains the authorization source of
+truth.
 
 ## Verification commands
 
@@ -247,3 +282,18 @@ FlowDesk/
   persistence, workspace navigation, populated member display, immediate cache
   updates after editing, safe empty-state fallback after deletion, and logout
   after a profile `401`.
+- The Phase 1C browser smoke test used two new temporary Atlas users. It
+  confirmed invitation creation through a development URL, authenticated
+  acceptance, selector persistence, two-user membership display, member-to-
+  viewer role changes, permission-aware read-only UI, owner removal, access
+  revocation, invitation revocation, protected-route redirects, and profile
+  `401` force logout.
+- Arcjet returned live decisions for the Phase 1C registration and login
+  requests. An initial reserved-domain address was rejected as expected; the
+  valid smoke registrations and logins were allowed.
+- Resend invitation delivery was attempted but not verified in an inbox. The
+  development invitation URL was used, as intended until a production domain
+  is configured.
+- Phase 1C cleanup removed both temporary users, the workspace, and both
+  invitation documents. Atlas follow-up counts were zero for all three record
+  types.
