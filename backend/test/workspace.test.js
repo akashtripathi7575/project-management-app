@@ -23,6 +23,7 @@ const IDS = {
 let User;
 let Workspace;
 let WorkspaceInvitation;
+let Project;
 let workspaceRoutes;
 let invitationRoutes;
 let server;
@@ -33,6 +34,7 @@ let originalWorkspaceCreate;
 let originalWorkspaceFind;
 let originalWorkspaceFindById;
 let originalWorkspaceInvitationDeleteMany;
+let originalProjectDeleteMany;
 let originalUserFindOne;
 let originalWorkspaceInvitationCreate;
 let originalWorkspaceInvitationFind;
@@ -258,6 +260,7 @@ before(async () => {
   ({ default: User } = await import("../models/user.js"));
   ({ default: Workspace } = await import("../models/workspace.js"));
   ({ default: WorkspaceInvitation } = await import("../models/workspace-invitation.js"));
+  ({ default: Project } = await import("../models/project.js"));
   ({ default: workspaceRoutes } = await import("../routes/workspace.js"));
   ({ default: invitationRoutes } = await import("../routes/invitation.js"));
 
@@ -267,6 +270,7 @@ before(async () => {
   originalWorkspaceFind = Workspace.find;
   originalWorkspaceFindById = Workspace.findById;
   originalWorkspaceInvitationDeleteMany = WorkspaceInvitation.deleteMany;
+  originalProjectDeleteMany = Project.deleteMany;
   originalWorkspaceInvitationCreate = WorkspaceInvitation.create;
   originalWorkspaceInvitationFind = WorkspaceInvitation.find;
   originalWorkspaceInvitationFindOne = WorkspaceInvitation.findOne;
@@ -376,6 +380,7 @@ before(async () => {
     }
     return { deletedCount };
   };
+  Project.deleteMany = async () => ({ deletedCount: 0 });
   mongoose.startSession = async () => ({
     async withTransaction(callback) {
       await callback();
@@ -422,6 +427,7 @@ after(async () => {
   Workspace.find = originalWorkspaceFind;
   Workspace.findById = originalWorkspaceFindById;
   WorkspaceInvitation.deleteMany = originalWorkspaceInvitationDeleteMany;
+  Project.deleteMany = originalProjectDeleteMany;
   WorkspaceInvitation.create = originalWorkspaceInvitationCreate;
   WorkspaceInvitation.find = originalWorkspaceInvitationFind;
   WorkspaceInvitation.findOne = originalWorkspaceInvitationFindOne;
