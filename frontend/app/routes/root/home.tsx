@@ -25,7 +25,8 @@ export default function Homepage() {
     <main className="relative min-h-screen overflow-hidden bg-background">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.15),transparent_42%)]" />
 
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <header className="sticky top-0 z-30 border-b bg-background/95 supports-[backdrop-filter]:bg-background/90 supports-[backdrop-filter]:backdrop-blur-sm">
+        <div className="flex h-18 w-full items-center justify-between px-6 lg:px-12">
         <Link
           to="/"
           className="flex items-center gap-2 font-semibold tracking-tight"
@@ -36,40 +37,51 @@ export default function Homepage() {
           </span>
           <span className="text-xl">FlowDesk</span>
         </Link>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/sign-in">Log in</Link>
-        </Button>
+        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Landing navigation">
+          <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><a href="#features">Features</a></Button>
+          <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex"><a href="#how-it-works">How it works</a></Button>
+          <Button asChild variant="ghost" size="sm"><Link to="/sign-in">Sign in</Link></Button>
+          <Button asChild size="sm" className="bg-blue-600 shadow-sm hover:bg-blue-700"><Link to="/sign-up">Get started</Link></Button>
+        </nav>
+        </div>
       </header>
 
-      <section className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
-        <div className="max-w-2xl">
+      <section className="mx-auto grid min-h-[calc(100vh-4.5rem)] max-w-7xl items-center gap-12 px-6 py-14 lg:grid-cols-[1.08fr_0.92fr] lg:px-10 lg:py-20">
+        <div className="max-w-2xl lg:pb-6">
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1 text-sm font-medium text-blue-700 shadow-sm">
             <CheckCircle2 className="size-4" aria-hidden="true" />
             One clear place for your team&apos;s work
           </p>
-          <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            Organize the work. Keep everyone moving.
+          <h1 className="max-w-3xl text-balance text-4xl font-bold tracking-[-0.035em] text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.06]">
+            Organize the work.<br className="hidden sm:block" /> Keep everyone moving.
           </h1>
           <p className="mt-6 max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
             FlowDesk brings workspaces, projects, and team collaboration together
             so your next priority is always clear.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="gap-2 bg-blue-600 hover:bg-blue-700">
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg" className="h-11 gap-2 bg-blue-600 px-6 shadow-sm hover:bg-blue-700">
               <Link to="/sign-up">
                 Get started
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="h-11 px-6">
               <Link to="/sign-in">I already have an account</Link>
             </Button>
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-md" aria-hidden="true">
+        <div className="relative mx-auto w-full max-w-lg" aria-hidden="true">
           <div className="absolute -inset-8 -z-10 rounded-full bg-blue-500/10 blur-3xl" />
-          <div className="rounded-3xl border bg-card p-5 shadow-2xl shadow-blue-950/10 sm:p-7">
+          <div className="overflow-hidden rounded-3xl border bg-card shadow-2xl shadow-blue-950/10">
+            <div className="flex items-center gap-1.5 border-b bg-muted/30 px-5 py-3">
+              <span className="size-2 rounded-full bg-slate-300" />
+              <span className="size-2 rounded-full bg-slate-300" />
+              <span className="size-2 rounded-full bg-slate-300" />
+              <span className="ml-3 text-[11px] font-medium text-muted-foreground">flowdesk / product-launch</span>
+            </div>
+            <div className="p-5 sm:p-7">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Product workspace</p>
@@ -109,12 +121,21 @@ export default function Homepage() {
                 </div>
               ))}
             </div>
+            <div className="mt-5 grid grid-cols-3 gap-3 border-t pt-5 text-center">
+              {[["3", "Projects"], ["8", "Members"], ["12", "This week"]].map(([value, label]) => (
+                <div key={label}>
+                  <p className="text-lg font-semibold">{value}</p>
+                  <p className="text-[11px] text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="landing-reveal border-y bg-muted/30 py-20" aria-labelledby="features-heading">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section id="features" className="landing-reveal scroll-mt-20 border-y bg-muted/30 py-20 lg:py-24" aria-labelledby="features-heading">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">Built for clarity</p>
             <h2 id="features-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -139,8 +160,8 @@ export default function Homepage() {
         </div>
       </section>
 
-      <section className="landing-reveal py-20" aria-labelledby="how-heading">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <section id="how-it-works" className="landing-reveal scroll-mt-20 py-20 lg:py-24" aria-labelledby="how-heading">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="text-center">
             <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">How it works</p>
             <h2 id="how-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">From idea to forward motion.</h2>
@@ -161,8 +182,8 @@ export default function Homepage() {
         </div>
       </section>
 
-      <section className="landing-reveal px-5 pb-20 sm:px-8">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-slate-950 px-6 py-12 text-center text-white shadow-xl sm:px-12">
+      <section className="landing-reveal px-6 pb-20 lg:px-10 lg:pb-24">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-3xl bg-slate-950 px-6 py-12 text-center text-white shadow-xl sm:px-12 lg:py-16">
           <h2 className="text-3xl font-bold tracking-tight">Ready to make the next priority clear?</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Start a FlowDesk workspace and give your team one dependable place to plan and deliver.</p>
           <Button asChild size="lg" className="mt-7 gap-2 bg-blue-600 hover:bg-blue-500">
@@ -171,8 +192,24 @@ export default function Homepage() {
         </div>
       </section>
 
-      <footer className="border-t py-7 text-center text-sm text-muted-foreground">
-        FlowDesk — organize work and keep moving.
+      <footer className="border-t bg-muted/20">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-10 sm:flex-row sm:items-center sm:justify-between lg:px-10">
+          <div className="max-w-md">
+            <Link to="/" className="inline-flex items-center gap-2 font-semibold" aria-label="FlowDesk home">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+                <Workflow className="size-4" aria-hidden="true" />
+              </span>
+              FlowDesk
+            </Link>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              A clear place for teams to organize workspaces, projects, and the work ahead.
+            </p>
+          </div>
+          <nav className="flex items-center gap-2" aria-label="Footer navigation">
+            <Button asChild variant="ghost" size="sm"><Link to="/sign-in">Sign in</Link></Button>
+            <Button asChild size="sm" className="bg-blue-600 hover:bg-blue-700"><Link to="/sign-up">Get started</Link></Button>
+          </nav>
+        </div>
       </footer>
     </main>
   );
