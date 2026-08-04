@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useSearchParams } from "react-router";
 import { useAuth } from "@/provider/auth-context";
 import { getSafeRedirectPath } from "@/lib/navigation";
+import { AuthShell } from "@/components/auth/auth-shell";
 
 const AuthLayout = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -9,7 +10,7 @@ const AuthLayout = () => {
   const redirectTo = getSafeRedirectPath(requestedRedirect);
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <AuthShell><p className="text-center text-sm text-muted-foreground">Restoring your session...</p></AuthShell>;
   }
 
   if(isAuthenticated) {
@@ -17,7 +18,7 @@ const AuthLayout = () => {
   }
 
 
-  return <Outlet />;
+  return <AuthShell><Outlet /></AuthShell>;
 };
 
 export default AuthLayout;

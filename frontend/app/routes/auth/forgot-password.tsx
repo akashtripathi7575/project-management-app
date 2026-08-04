@@ -39,41 +39,38 @@ const ForgotPassword = () => {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4">
-        <Card className="max-w-md w-full shadow-xl">
-          <CardHeader className="text-center mb-5">
-            <CardTitle className="text-2xl font-bold">Check your email</CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
+        <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-3xl font-bold tracking-tight">Check your email</CardTitle>
+            <CardDescription className="leading-6">
               If an account with that email exists, we've sent a password reset link. Please check your inbox and spam folder.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button className="w-full" variant="outline" onClick={() => setIsSubmitted(false)}>
+            <Button className="h-11 w-full" variant="outline" onClick={() => setIsSubmitted(false)}>
               Try another email
             </Button>
             <CardFooter className="flex items-center justify-center mt-5">
               <p className="text-sm text-muted-foreground">
-                <Link to="/sign-in">Back to Sign In</Link>
+                <Link className="font-medium text-blue-600 hover:underline" to="/sign-in">Back to sign in</Link>
               </p>
             </CardFooter>
           </CardContent>
         </Card>
-      </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4">
-      <Card className="max-w-md w-full shadow-xl">
-        <CardHeader className="text-center mb-5">
-          <CardTitle className="text-2xl font-bold">Forgot password?</CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-3xl font-bold tracking-tight">Forgot password?</CardTitle>
+          <CardDescription className="leading-6">
             Enter your email and we'll send you a reset link
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="email"
@@ -81,12 +78,12 @@ const ForgotPassword = () => {
                   <FormItem>
                     <FormLabel>Email Address</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="you@example.com" {...field} />
+                      <Input className="h-11" type="email" autoComplete="email" placeholder="you@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
-              <Button type="submit" className="w-full" disabled={isPending}>
+              <Button type="submit" className="h-11 w-full bg-blue-600 hover:bg-blue-700" disabled={isPending}>
                 {isPending ? "Sending..." : "Send Reset Link"}
               </Button>
             </form>
@@ -94,12 +91,11 @@ const ForgotPassword = () => {
 
           <CardFooter className="flex items-center justify-center mt-5">
             <p className="text-sm text-muted-foreground">
-              Remember your password? <Link to="/sign-in">Sign In</Link>
+              Remember your password? <Link className="font-medium text-blue-600 hover:underline" to="/sign-in">Sign in</Link>
             </p>
           </CardFooter>
         </CardContent>
       </Card>
-    </div>
   );
 };
 

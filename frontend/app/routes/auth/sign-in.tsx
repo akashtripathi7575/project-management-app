@@ -11,6 +11,7 @@ import { useSignInMutation } from "@/hooks/use-auth";
 import { useAuth } from "@/provider/auth-context";
 import { toast } from "sonner";
 import { getSafeRedirectPath } from "@/lib/navigation";
+import { PasswordInput } from "@/components/auth/password-input";
 
 type SignInFormData = z.infer<typeof SignInSchema>;
 
@@ -45,18 +46,17 @@ const SignIn = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4">
-      <Card className="max-w-md w-full shadow-xl">
-        <CardHeader className="text-center mb-5">
-          <CardTitle className="text-2xl font-bold">
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-3xl font-bold tracking-tight">
             Welcome back
           </CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">Sign in to your account to continue</CardDescription>
+          <CardDescription className="leading-6">Sign in to continue to your workspace.</CardDescription>
         </CardHeader>
         <CardContent>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="email"
@@ -64,7 +64,7 @@ const SignIn = () => {
                   <FormItem>
                     <FormLabel>Email Address</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="you@example.com" {...field} />
+                      <Input className="h-11" type="email" autoComplete="email" placeholder="you@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -76,30 +76,29 @@ const SignIn = () => {
                   <FormItem>
                     <div className="flex items-center justify-between">
                       <FormLabel>Password</FormLabel>
-                      <Link to="/forgot-password" className="text-sm text-blue-600">
+                      <Link to="/forgot-password" className="text-sm font-medium text-blue-600 hover:underline">
                         Forgot password?
                       </Link>
                     </div>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <PasswordInput autoComplete="current-password" placeholder="Enter your password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
-              <Button type="submit" className="w-full" disabled={isPending}>
+              <Button type="submit" className="h-11 w-full bg-blue-600 hover:bg-blue-700" disabled={isPending}>
                 {isPending ? "Signing in..." : "Sign In"}
               </Button>
             </form>
           </Form>
 
-          <CardFooter className="flex items-center justify-center mt-5">
+          <CardFooter className="mt-5 flex items-center justify-center px-0">
             <div className="flex items-center justify-center">
-              <p className="text-sm text-muted-foreground">Don't have an account? <Link to={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}>Sign up</Link></p>
+              <p className="text-sm text-muted-foreground">Don&apos;t have an account? <Link className="font-medium text-blue-600 hover:underline" to={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}>Sign up</Link></p>
             </div>
           </CardFooter>
         </CardContent>
       </Card>
-    </div>
   );
 };
 

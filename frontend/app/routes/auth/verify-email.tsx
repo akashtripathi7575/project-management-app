@@ -22,32 +22,29 @@ const VerifyEmail = () => {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4">
-        <Card className="max-w-md w-full shadow-xl">
-          <CardHeader className="text-center mb-5">
-            <CardTitle className="text-2xl font-bold">Invalid Link</CardTitle>
-            <CardDescription className="text-sm text-muted-foreground">
+        <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-3xl font-bold tracking-tight">Invalid link</CardTitle>
+            <CardDescription className="leading-6">
               No verification token found. Please use the link from your email.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Link to="/sign-in">
-              <Button className="w-full">Go to Sign In</Button>
+              <Button className="h-11 w-full bg-blue-600 hover:bg-blue-700">Go to sign in</Button>
             </Link>
           </CardContent>
         </Card>
-      </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4">
-      <Card className="max-w-md w-full shadow-xl">
-        <CardHeader className="text-center mb-5">
-          <CardTitle className="text-2xl font-bold">
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-3xl font-bold tracking-tight">
             {isPending ? "Verifying..." : isSuccess ? "Email Verified!" : isError ? "Verification Failed" : "Verifying..."}
           </CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">
+          <CardDescription className="leading-6">
             {isPending && "Please wait while we verify your email address."}
             {isSuccess && "Your email has been verified successfully. You can now sign in."}
             {isError && errorMessage}
@@ -56,19 +53,18 @@ const VerifyEmail = () => {
         <CardContent>
           {isSuccess && (
             <Link to="/sign-in">
-              <Button className="w-full">Sign In</Button>
+              <Button className="h-11 w-full bg-blue-600 hover:bg-blue-700">Sign in</Button>
             </Link>
           )}
           {isError && (
             <Link to="/sign-up">
-              <Button className="w-full" variant="outline">
+              <Button className="h-11 w-full" variant="outline">
                 Sign Up Again
               </Button>
             </Link>
           )}
         </CardContent>
       </Card>
-    </div>
   );
 };
 

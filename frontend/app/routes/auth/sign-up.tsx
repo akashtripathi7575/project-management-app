@@ -10,6 +10,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSignUpMutation } from "@/hooks/use-auth";
 import { toast } from "sonner";
 import { getSafeRedirectPath } from "@/lib/navigation";
+import { PasswordInput } from "@/components/auth/password-input";
 
  export type SignUpFormData = z.infer<typeof SignUpSchema>;
 
@@ -48,18 +49,17 @@ const SignUp = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 p-4">
-      <Card className="max-w-md w-full shadow-xl">
-        <CardHeader className="text-center mb-5">
-          <CardTitle className="2-xl font-bold">
+      <Card className="w-full gap-5 border-0 bg-transparent shadow-none sm:border sm:bg-card sm:shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-3xl font-bold tracking-tight">
             Create an account 
           </CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">Sign up to create your account</CardDescription>
+          <CardDescription className="leading-6">Create your account and start organizing work.</CardDescription>
         </CardHeader>
         <CardContent> 
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(handleOnSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="name"
@@ -67,7 +67,7 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input type="text" placeholder="John Doe" {...field} />
+                      <Input className="h-11" type="text" autoComplete="name" placeholder="John Doe" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -79,7 +79,7 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Email Address</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="you@example.com" {...field} />
+                      <Input className="h-11" type="email" autoComplete="email" placeholder="you@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -91,7 +91,7 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <PasswordInput autoComplete="new-password" placeholder="At least 8 characters" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -103,23 +103,22 @@ const SignUp = () => {
                   <FormItem>
                     <FormLabel>Confirm Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <PasswordInput autoComplete="new-password" placeholder="Repeat your password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}/>
-                <Button type="submit" className="w-full" disabled={isPending}>{isPending ? "Creating account..." : "Sign Up"}</Button>
+                <Button type="submit" className="h-11 w-full bg-blue-600 hover:bg-blue-700" disabled={isPending}>{isPending ? "Creating account..." : "Sign Up"}</Button>
               </form>
           </Form>
 
-          <CardFooter className="felx items-center justify-center mt-5">
+          <CardFooter className="mt-5 flex items-center justify-center px-0">
             <div className="flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">Already have an account? <Link to={`/sign-in?redirect=${encodeURIComponent(redirectTo)}`}>Sign in</Link></p>
+            <p className="text-sm text-muted-foreground">Already have an account? <Link className="font-medium text-blue-600 hover:underline" to={`/sign-in?redirect=${encodeURIComponent(redirectTo)}`}>Sign in</Link></p>
             </div>
           </CardFooter>
         </CardContent>
       </Card>
-    </div>
   )
 };
 
