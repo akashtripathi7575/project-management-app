@@ -11,11 +11,18 @@ import {
   Settings,
   Users,
   Workflow,
+  FolderKanban,
 } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { Button } from "../ui/button";
 
 const navItems = [
+  {
+    title: "Projects",
+    href: "/dashboard/projects",
+    icon: FolderKanban,
+    available: true,
+  },
   {
     title: "Dashboard",
     href: "/dashboard",
@@ -65,32 +72,35 @@ export const SidebarComponent = ({
     <aside
       className={cn(
         "relative flex min-h-screen shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-300",
-        isCollapsed ? "w-16 md:w-20" : "w-16 md:w-60",
+        isCollapsed ? "w-16 md:w-[4.5rem]" : "w-16 md:w-60",
       )}
     >
-      <div
-        className={cn(
-          "relative flex h-14 items-center border-b px-3 md:px-4",
-          isCollapsed && "md:justify-center md:px-2",
-        )}
-      >
-        <Link
-          to="/dashboard"
-          className="flex min-w-0 items-center gap-2"
-          aria-label="FlowDesk dashboard"
-        >
-          <Workflow className="size-6 shrink-0 text-blue-600" />
-          {!isCollapsed && (
-            <span className="hidden truncate text-lg font-semibold md:block">
-              FlowDesk
-            </span>
+      <div className="relative h-14 border-b">
+        <div
+          className={cn(
+            "flex h-full min-w-0 items-center overflow-hidden px-3 md:px-4",
+            isCollapsed && "md:justify-center md:px-0",
           )}
-        </Link>
+        >
+          <Link
+            to="/dashboard"
+            className="flex min-w-0 items-center gap-2"
+            aria-label="FlowDesk dashboard"
+          >
+            <Workflow className="size-6 shrink-0 text-blue-600" />
+            {!isCollapsed && (
+              <span className="hidden truncate text-lg font-semibold md:block">
+                FlowDesk
+              </span>
+            )}
+          </Link>
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 left-full hidden w-8 items-center justify-center md:flex">
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute left-full top-1/2 z-10 hidden size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background shadow-sm hover:bg-accent md:inline-flex"
+          className="pointer-events-auto z-10 size-8 -translate-x-1/2 rounded-full border bg-background shadow-sm hover:bg-accent"
           onClick={() => setIsCollapsed((collapsed) => !collapsed)}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!isCollapsed}
@@ -101,6 +111,7 @@ export const SidebarComponent = ({
             <ChevronsLeft className="size-4" aria-hidden="true" />
           )}
         </Button>
+        </div>
       </div>
 
       <nav className="flex-1 space-y-1 p-2" aria-label="Dashboard navigation">
