@@ -268,6 +268,17 @@ test("member can read project details", async () => {
   assert.equal(response.body.project.name, project.name);
 });
 
+test("project progress is derived from completed tasks", async () => {
+  makeProject({ _id: IDS.project });
+  Task.aggregate = async () => [{ total: 4, completed: 3 }];
+  const response = await request("GET", `/api-v1/projects/${IDS.project}`, IDS.member);
+  Task.aggregate = async () => [];
+  assert.equal(response.status, 200);
+  assert.equal(response.body.project.progress, 75);
+  assert.equal(response.body.project.completedTasks, 3);
+  assert.equal(response.body.project.totalTasks, 4);
+});
+
 test("archived projects remain readable", async () => {
   makeProject({ _id: IDS.project, status: "archived" });
   const response = await request("GET", `/api-v1/projects/${IDS.project}`, IDS.viewer);

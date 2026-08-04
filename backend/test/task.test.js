@@ -161,7 +161,7 @@ test("member can delete only a task they created", async () => {
 test("viewer cannot delete tasks", async () => { makeTask({ _id: IDS.task }); assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}`, IDS.viewer)).status, 403); });
 test("my tasks returns only assignments in the authorized workspace", async () => {
   makeTask({ assignees: [IDS.member] }); makeTask({ assignees: [IDS.owner] }); makeTask({ workspace: IDS.otherWorkspace, assignees: [IDS.member] });
-  const response = await request("GET", `/api-v1/workspaces/${IDS.workspace}/my-tasks`, IDS.member);
+  const response = await request("GET", `/api-v1/workspaces/${IDS.workspace}/my-tasks?assignee=${IDS.owner}`, IDS.member);
   assert.equal(response.status, 200); assert.equal(response.body.tasks.length, 1);
 });
 test("done tasks can be excluded without losing other statuses", async () => {

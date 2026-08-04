@@ -55,7 +55,7 @@ const buildTaskFilter = (req, base) => {
   const filter = { ...base };
   if (req.query.status) filter.status = req.query.status;
   if (req.query.priority) filter.priority = req.query.priority;
-  if (req.query.assignee) filter.assignees = req.query.assignee;
+  if (req.query.assignee && !filter.assignees) filter.assignees = req.query.assignee;
   if (req.query.includeCompleted === "false") filter.status = filter.status ?? { $ne: "done" };
   if (req.query.dueFrom || req.query.dueTo) {
     filter.dueDate = {};
