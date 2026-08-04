@@ -162,4 +162,5 @@ body {
   .landing-reveal { animation: none; }
   .landing-card { transition: none; }
   .landing-card:hover { transform: none; }
+  .kanban-sortable { transition: none !important; }
 }

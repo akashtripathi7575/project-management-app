@@ -12,7 +12,13 @@ export interface TaskInput {
   order?: number;
 }
 export type UpdateTaskInput = Partial<TaskInput>;
-export interface MoveTaskInput { status: TaskStatus; order: number }
+export interface MoveTaskInput {
+  status: TaskStatus;
+  version: number;
+  previousTaskId?: string | null;
+  nextTaskId?: string | null;
+  order?: number;
+}
 export interface TaskFilters {
   status?: TaskStatus | "all";
   priority?: TaskPriority | "all";

@@ -84,4 +84,5 @@ export interface Task {
     order: number;
     createdAt: string;
     updatedAt: string;
+    __v: number;
 }
