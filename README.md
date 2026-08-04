@@ -14,6 +14,7 @@ integration, projects, and tasks are planned for later phases.
 - Session restoration and automatic logout after unauthorized API responses
 - Protected dashboard with a responsive, collapsible sidebar
 - Protected Workspace CRUD APIs with centralized role authorization
+- Workspace selector, creation flow, list, details, members, and settings UI
 
 Email-verification enforcement during login is intentionally disabled until a
 production Resend domain is configured. The email functionality remains in
@@ -164,6 +165,31 @@ Permission resolution is centralized in
 `backend/middleware/workspace-auth.js`. Invitation and member-management
 endpoints are intentionally deferred to the next workspace slice.
 
+## Workspace frontend
+
+Authenticated users can manage workspaces through these screens:
+
+| Route | Screen |
+| --- | --- |
+| `/dashboard/workspaces` | Workspace list, empty state, selection, and creation |
+| `/dashboard/workspaces/:workspaceId` | Workspace details and read-only members list |
+| `/dashboard/workspaces/:workspaceId/settings` | Permission-aware editing and deletion |
+
+The header selector is backed by TanStack Query and the real Workspace API.
+The selected workspace ID is stored under `flowdesk:selected-workspace` in
+`localStorage`. On startup, FlowDesk checks that the stored ID still belongs to
+the fetched workspace list. Missing or deleted selections fall back to the
+first available workspace, or to the empty state when the user has none.
+
+Workspace creation and editing use React Hook Form with Zod constraints that
+match the backend. Successful mutations update relevant query caches and the
+header selector. Only owners and admins receive editing controls, and only the
+owner receives workspace deletion controls. These UI checks improve usability;
+the backend remains the source of truth for authorization.
+
+Membership is read-only in this phase. Invitations, role changes, member
+removal, and ownership transfer are intentionally deferred.
+
 ## Verification commands
 
 Backend tests and syntax:
@@ -217,3 +243,7 @@ FlowDesk/
 - A temporary live user completed registration, login, profile retrieval, and
   workspace create/read/update/delete. The user and workspace were confirmed
   in Atlas and removed after the smoke test.
+- The Phase 1B browser smoke test also confirmed header selection, refresh
+  persistence, workspace navigation, populated member display, immediate cache
+  updates after editing, safe empty-state fallback after deletion, and logout
+  after a profile `401`.
