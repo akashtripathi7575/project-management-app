@@ -121,14 +121,6 @@ export default function Homepage() {
                 </div>
               ))}
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-3 border-t pt-5 text-center">
-              {[["3", "Projects"], ["8", "Members"], ["12", "This week"]].map(([value, label]) => (
-                <div key={label}>
-                  <p className="text-lg font-semibold">{value}</p>
-                  <p className="text-[11px] text-muted-foreground">{label}</p>
-                </div>
-              ))}
-            </div>
             </div>
           </div>
         </div>
