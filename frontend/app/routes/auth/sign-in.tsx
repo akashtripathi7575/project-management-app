@@ -6,7 +6,7 @@ import { CardHeader, Card, CardTitle, CardDescription, CardContent, CardFooter }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSignInMutation } from "@/hooks/use-auth";
 import { useAuth } from "@/provider/auth-context";
 import { toast } from "sonner";
@@ -15,7 +15,13 @@ type SignInFormData = z.infer<typeof SignInSchema>;
 
 const SignIn = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
+  const requestedRedirect = searchParams.get("redirect");
+  const redirectTo =
+    requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
+      ? requestedRedirect
+      : "/dashboard";
   const form = useForm<SignInFormData>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
@@ -31,7 +37,7 @@ const SignIn = () => {
       onSuccess: (data) => {
         login(data.token, data.user);
         toast.success("Signed in successfully!");
-        navigate("/dashboard");
+        navigate(redirectTo);
       },
       onError: (error: any) => {
         const errorMessage = error?.response?.data?.message || "An error occurred during sign in.";
@@ -90,7 +96,7 @@ const SignIn = () => {
 
           <CardFooter className="flex items-center justify-center mt-5">
             <div className="flex items-center justify-center">
-              <p className="text-sm text-muted-foreground">Don't have an account? <Link to="/sign-up">Sign up</Link></p>
+              <p className="text-sm text-muted-foreground">Don't have an account? <Link to={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}>Sign up</Link></p>
             </div>
           </CardFooter>
         </CardContent>

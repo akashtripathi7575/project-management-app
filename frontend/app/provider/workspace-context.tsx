@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-const SELECTED_WORKSPACE_STORAGE_KEY = "flowdesk:selected-workspace";
+export const SELECTED_WORKSPACE_STORAGE_KEY = "flowdesk:selected-workspace";
 
 export const resolveSelectedWorkspaceId = (
   workspaces: Workspace[],

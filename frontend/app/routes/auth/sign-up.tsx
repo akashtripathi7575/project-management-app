@@ -6,7 +6,7 @@ import { CardHeader, Card,  CardTitle, CardDescription, CardContent, CardFooter 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useSignUpMutation } from "@/hooks/use-auth";
 import { toast } from "sonner";
 
@@ -14,6 +14,12 @@ import { toast } from "sonner";
 
 const SignUp = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedRedirect = searchParams.get("redirect");
+  const redirectTo =
+    requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
+      ? requestedRedirect
+      : "/dashboard";
   const form = useForm<SignUpFormData>({
     resolver: zodResolver(SignUpSchema),
       defaultValues: {
@@ -32,7 +38,7 @@ const SignUp = () => {
         toast.success("Account created! Please check your email to verify your account.");
 
         form.reset();
-        navigate("/sign-in");
+        navigate(`/sign-in?redirect=${encodeURIComponent(redirectTo)}`);
       },
       onError: (error: any) => {
         const errorMessage = error?.response?.data?.message || "An error occurred during sign up.";
@@ -108,7 +114,7 @@ const SignUp = () => {
 
           <CardFooter className="felx items-center justify-center mt-5">
             <div className="flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">Already have an account? <Link to="/sign-in">Sign in</Link></p>
+            <p className="text-sm text-muted-foreground">Already have an account? <Link to={`/sign-in?redirect=${encodeURIComponent(redirectTo)}`}>Sign in</Link></p>
             </div>
           </CardFooter>
         </CardContent>

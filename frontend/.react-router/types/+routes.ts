@@ -14,6 +14,11 @@ type Pages = {
   "/": {
     params: {};
   };
+  "/invitations/:token": {
+    params: {
+      "token": string;
+    };
+  };
   "/sign-in": {
     params: {};
   };
@@ -53,11 +58,15 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+    page: "/" | "/invitations/:token" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
   };
   "routes/root/home.tsx": {
     id: "routes/root/home";
     page: "/";
+  };
+  "routes/invitations/invitation.tsx": {
+    id: "routes/invitations/invitation";
+    page: "/invitations/:token";
   };
   "routes/auth/auth-layout.tsx": {
     id: "routes/auth/auth-layout";
@@ -112,6 +121,7 @@ type RouteFiles = {
 type RouteModules = {
   "root": typeof import("./app/root.tsx");
   "routes/root/home": typeof import("./app/routes/root/home.tsx");
+  "routes/invitations/invitation": typeof import("./app/routes/invitations/invitation.tsx");
   "routes/auth/auth-layout": typeof import("./app/routes/auth/auth-layout.tsx");
   "routes/auth/sign-in": typeof import("./app/routes/auth/sign-in.tsx");
   "routes/auth/sign-up": typeof import("./app/routes/auth/sign-up.tsx");
