@@ -29,6 +29,37 @@ let originalWorkspaceFindById;
 const users = new Map();
 const workspaces = new Map();
 
+const safeUser = (userId) => {
+  const user = users.get(userId?.toString());
+  if (!user) return userId;
+
+  return {
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    profilePicture: user.profilePicture,
+  };
+};
+
+const populateWorkspace = (workspace, population) => {
+  const paths = Array.isArray(population) ? population : [population];
+
+  for (const config of paths) {
+    if (config.path === "owner") {
+      workspace.owner = safeUser(workspace.owner);
+    }
+
+    if (config.path === "members.user") {
+      workspace.members = workspace.members.map((membership) => ({
+        ...membership,
+        user: safeUser(membership.user),
+      }));
+    }
+  }
+
+  return workspace;
+};
+
 const idsMatch = (left, right) => left?.toString() === right?.toString();
 
 const makeWorkspace = ({
@@ -56,6 +87,9 @@ const makeWorkspace = ({
     },
     async deleteOne() {
       workspaces.delete(this._id.toString());
+    },
+    async populate(population) {
+      return populateWorkspace(this, population);
     },
   };
 
@@ -110,14 +144,21 @@ before(async () => {
     return workspace;
   };
   Workspace.find = (filter) => ({
-    sort: async () =>
-      [...workspaces.values()]
+    results: [...workspaces.values()]
         .filter((workspace) =>
           workspace.members.some((member) =>
             idsMatch(member.user, filter["members.user"]),
           ),
-        )
-        .sort((left, right) => right.updatedAt - left.updatedAt),
+        ),
+    sort() {
+      this.results.sort((left, right) => right.updatedAt - left.updatedAt);
+      return this;
+    },
+    async populate(population) {
+      return this.results.map((workspace) =>
+        populateWorkspace(workspace, population),
+      );
+    },
   });
   Workspace.findById = async (workspaceId) =>
     workspaces.get(workspaceId.toString()) ?? null;
@@ -142,7 +183,12 @@ beforeEach(() => {
   workspaces.clear();
 
   for (const userId of Object.values(IDS).slice(0, 5)) {
-    users.set(userId, { _id: userId });
+    users.set(userId, {
+      _id: userId,
+      name: `User ${userId.slice(-2)}`,
+      email: `user-${userId.slice(-2)}@example.com`,
+      profilePicture: "",
+    });
   }
 });
 
@@ -168,11 +214,11 @@ test("authenticated user creates a workspace and becomes its owner member", asyn
   });
 
   assert.equal(result.status, 201);
-  assert.equal(result.body.workspace.owner, IDS.owner);
+  assert.equal(result.body.workspace.owner._id, IDS.owner);
   assert.equal(result.body.workspace.members.length, 1);
   assert.deepEqual(
     {
-      user: result.body.workspace.members[0].user,
+      user: result.body.workspace.members[0].user._id,
       role: result.body.workspace.members[0].role,
     },
     { user: IDS.owner, role: "owner" },
@@ -344,6 +390,7 @@ test("workspace members endpoint allows a viewer to read membership", async () =
 
   assert.equal(result.status, 200);
   assert.equal(result.body.members.length, 2);
+  assert.equal(result.body.members[1].user.email, "user-14@example.com");
 });
 
 test("empty workspace update body is rejected", async () => {

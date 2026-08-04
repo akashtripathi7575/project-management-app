@@ -1,11 +1,20 @@
 export interface User {
     id: string;
+    _id?: string;
     email: string;
     name: string;
-    createdAt?: Date;
+    createdAt?: string;
     isEmailVerified?: boolean;
-    updatedAt?: Date;
+    updatedAt?: string;
     profilePicture?: string;
+}
+
+export type WorkspaceRole = "admin" | "member" | "owner" | "viewer";
+
+export interface WorkspaceMember {
+    user: User | string;
+    role: WorkspaceRole;
+    joinedAt: string;
 }
 
 export interface Workspace {
@@ -14,11 +23,7 @@ export interface Workspace {
     description: string;
     owner: User | string;
     color: string;
-    members: {
-        user: User;
-        role: "admin" | "member" | "owner" | "viewer";
-        joinedAt: Date;
-    }[];
-    createdAt: Date;
-    updatedAt: Date;
+    members: WorkspaceMember[];
+    createdAt: string;
+    updatedAt: string;
 }

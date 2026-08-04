@@ -1,5 +1,13 @@
 import Workspace from "../models/workspace.js";
 
+const workspaceUserPopulation = [
+  { path: "owner", select: "name email profilePicture" },
+  { path: "members.user", select: "name email profilePicture" },
+];
+
+const populateWorkspaceUsers = (workspace) =>
+  workspace.populate(workspaceUserPopulation);
+
 const handleWorkspaceWriteError = (error, res) => {
   if (error?.code === 11000) {
     res.status(409).json({
@@ -29,6 +37,8 @@ const createWorkspace = async (req, res) => {
       members: [{ user: creatorId, role: "owner" }],
     });
 
+    await populateWorkspaceUsers(workspace);
+
     res.status(201).json({
       message: "Workspace created successfully.",
       workspace,
@@ -45,7 +55,9 @@ const getWorkspaces = async (req, res) => {
   try {
     const workspaces = await Workspace.find({
       "members.user": req.user._id,
-    }).sort({ updatedAt: -1 });
+    })
+      .sort({ updatedAt: -1 })
+      .populate(workspaceUserPopulation);
 
     res.status(200).json({ workspaces });
   } catch (error) {
@@ -54,7 +66,8 @@ const getWorkspaces = async (req, res) => {
   }
 };
 
-const getWorkspace = (req, res) => {
+const getWorkspace = async (req, res) => {
+  await populateWorkspaceUsers(req.workspace);
   res.status(200).json({ workspace: req.workspace });
 };
 
@@ -70,6 +83,7 @@ const updateWorkspace = async (req, res) => {
     }
 
     await workspace.save();
+    await populateWorkspaceUsers(workspace);
 
     res.status(200).json({
       message: "Workspace updated successfully.",
@@ -93,7 +107,8 @@ const deleteWorkspace = async (req, res) => {
   }
 };
 
-const getWorkspaceMembers = (req, res) => {
+const getWorkspaceMembers = async (req, res) => {
+  await populateWorkspaceUsers(req.workspace);
   res.status(200).json({ members: req.workspace.members });
 };
 
