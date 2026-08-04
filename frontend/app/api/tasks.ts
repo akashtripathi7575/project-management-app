@@ -1,5 +1,5 @@
 import { deleteData, fetchData, patchData, postData } from "@/lib/fetch-util";
-import type { Task, TaskPriority, TaskStatus } from "@/types";
+import type { Task, TaskActivity, TaskComment, TaskPriority, TaskStatus, TaskSubtask } from "@/types";
 
 export interface TaskInput {
   title: string;
@@ -33,6 +33,10 @@ export interface TaskFilters {
 export interface TaskResponse { message?: string; task: Task }
 export interface TasksResponse { tasks: Task[] }
 export interface DeleteTaskResponse { message: string }
+export interface SubtaskResponse { message?: string; subtask: TaskSubtask }
+export interface CommentsResponse { comments: TaskComment[] }
+export interface CommentResponse { message?: string; comment: TaskComment }
+export interface ActivityResponse { activity: TaskActivity[] }
 
 const toQuery = (filters: TaskFilters = {}) => {
   const params = new URLSearchParams();
@@ -56,4 +60,12 @@ export const taskApi = {
   update: (taskId: string, input: UpdateTaskInput) => patchData<TaskResponse>(`/tasks/${taskId}`, input),
   move: (taskId: string, input: MoveTaskInput) => patchData<TaskResponse>(`/tasks/${taskId}/move`, input),
   delete: (taskId: string) => deleteData<DeleteTaskResponse>(`/tasks/${taskId}`),
+  addSubtask: (taskId: string, title: string) => postData<SubtaskResponse>(`/tasks/${taskId}/subtasks`, { title }),
+  updateSubtask: (taskId: string, subtaskId: string, input: { title?: string; completed?: boolean }) => patchData<SubtaskResponse>(`/tasks/${taskId}/subtasks/${subtaskId}`, input),
+  deleteSubtask: (taskId: string, subtaskId: string) => deleteData<DeleteTaskResponse>(`/tasks/${taskId}/subtasks/${subtaskId}`),
+  comments: (taskId: string) => fetchData<CommentsResponse>(`/tasks/${taskId}/comments`),
+  createComment: (taskId: string, body: string) => postData<CommentResponse>(`/tasks/${taskId}/comments`, { body }),
+  updateComment: (taskId: string, commentId: string, body: string) => patchData<CommentResponse>(`/tasks/${taskId}/comments/${commentId}`, { body }),
+  deleteComment: (taskId: string, commentId: string) => deleteData<DeleteTaskResponse>(`/tasks/${taskId}/comments/${commentId}`),
+  activity: (taskId: string) => fetchData<ActivityResponse>(`/tasks/${taskId}/activity`),
 };

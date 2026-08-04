@@ -13,6 +13,9 @@ export const taskKeys = {
 export const useProjectTasksQuery = (projectId?: string, filters: TaskFilters = {}) => useQuery({
   queryKey: taskKeys.list(projectId ?? "", filters), queryFn: () => taskApi.listProject(projectId!, filters), enabled: Boolean(projectId),
 });
+export const useTaskQuery = (taskId?: string) => useQuery({
+  queryKey: taskKeys.detail(taskId ?? ""), queryFn: () => taskApi.get(taskId!), enabled: Boolean(taskId),
+});
 export const useMyTasksQuery = (workspaceId?: string | null, filters: TaskFilters = {}) => useQuery({
   queryKey: taskKeys.mine(workspaceId ?? "", filters), queryFn: () => taskApi.listMine(workspaceId!, filters), enabled: Boolean(workspaceId),
 });
@@ -20,6 +23,27 @@ const invalidateTaskContext = (queryClient: ReturnType<typeof useQueryClient>, p
   void queryClient.invalidateQueries({ queryKey: taskKeys.project(projectId) });
   void queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
   if (workspaceId) void queryClient.invalidateQueries({ queryKey: [...taskKeys.all, "mine", workspaceId] });
+};
+
+export const useTaskCollaboration = (taskId: string, projectId?: string, workspaceId?: string) => {
+  const queryClient = useQueryClient();
+  const refreshTask = () => {
+    void queryClient.invalidateQueries({ queryKey: taskKeys.detail(taskId) });
+    if (projectId) void queryClient.invalidateQueries({ queryKey: taskKeys.project(projectId) });
+    if (workspaceId) void queryClient.invalidateQueries({ queryKey: [...taskKeys.all, "mine", workspaceId] });
+  };
+  const refreshComments = () => void queryClient.invalidateQueries({ queryKey: [...taskKeys.detail(taskId), "comments"] });
+  const refreshActivity = () => void queryClient.invalidateQueries({ queryKey: [...taskKeys.detail(taskId), "activity"] });
+  return {
+    commentsQuery: useQuery({ queryKey: [...taskKeys.detail(taskId), "comments"], queryFn: () => taskApi.comments(taskId), enabled: Boolean(taskId) }),
+    activityQuery: useQuery({ queryKey: [...taskKeys.detail(taskId), "activity"], queryFn: () => taskApi.activity(taskId), enabled: Boolean(taskId) }),
+    addSubtask: useMutation({ mutationFn: (title: string) => taskApi.addSubtask(taskId, title), onSuccess: () => { refreshTask(); refreshActivity(); } }),
+    updateSubtask: useMutation({ mutationFn: ({ subtaskId, input }: { subtaskId: string; input: { title?: string; completed?: boolean } }) => taskApi.updateSubtask(taskId, subtaskId, input), onSuccess: () => { refreshTask(); refreshActivity(); } }),
+    deleteSubtask: useMutation({ mutationFn: (subtaskId: string) => taskApi.deleteSubtask(taskId, subtaskId), onSuccess: refreshTask }),
+    createComment: useMutation({ mutationFn: (body: string) => taskApi.createComment(taskId, body), onSuccess: () => { refreshComments(); refreshActivity(); } }),
+    updateComment: useMutation({ mutationFn: ({ commentId, body }: { commentId: string; body: string }) => taskApi.updateComment(taskId, commentId, body), onSuccess: refreshComments }),
+    deleteComment: useMutation({ mutationFn: (commentId: string) => taskApi.deleteComment(taskId, commentId), onSuccess: refreshComments }),
+  };
 };
 export const useCreateTaskMutation = (projectId: string, workspaceId?: string) => {
   const queryClient = useQueryClient(); return useMutation({ mutationFn: (input: TaskInput) => taskApi.create(projectId, input), onSuccess: ({ task }) => {

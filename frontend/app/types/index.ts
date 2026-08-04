@@ -85,4 +85,38 @@ export interface Task {
     createdAt: string;
     updatedAt: string;
     __v: number;
+    subtasks: TaskSubtask[];
+}
+
+export interface TaskSubtask {
+    _id: string;
+    title: string;
+    completed: boolean;
+    createdBy: User | string;
+    createdAt: string;
+    completedAt: string | null;
+}
+
+export interface TaskComment {
+    _id: string;
+    task: string;
+    project: string;
+    workspace: string;
+    author: User | string;
+    body: string;
+    editedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export type TaskActivityType = "task_created" | "status_changed" | "priority_changed" | "assignees_changed" | "due_date_changed" | "comment_added" | "subtask_completed";
+export interface TaskActivity {
+    _id: string;
+    task: string;
+    project: string;
+    workspace: string;
+    actor: User | string;
+    action: TaskActivityType;
+    metadata: Record<string, unknown>;
+    createdAt: string;
 }
