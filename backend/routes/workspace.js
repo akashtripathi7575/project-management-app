@@ -9,9 +9,20 @@ import {
   updateWorkspace,
 } from "../controllers/workspace-controller.js";
 import {
+  createWorkspaceInvitation,
+  listWorkspaceInvitations,
+  removeWorkspaceMember,
+  revokeWorkspaceInvitation,
+  updateWorkspaceMemberRole,
+} from "../controllers/workspace-collaboration-controller.js";
+import {
+  createWorkspaceInvitationSchema,
   createWorkspaceSchema,
+  invitationIdParamSchema,
   updateWorkspaceSchema,
+  updateWorkspaceMemberRoleSchema,
   workspaceIdParamSchema,
+  workspaceMemberIdParamSchema,
 } from "../libs/validate-schema.js";
 import authenticate from "../middleware/auth.js";
 import {
@@ -39,6 +50,57 @@ router.get(
   loadWorkspace,
   requireWorkspaceMember,
   getWorkspaceMembers,
+);
+
+router.patch(
+  "/:workspaceId/members/:memberId/role",
+  authenticate,
+  validateRequest({
+    params: workspaceMemberIdParamSchema,
+    body: updateWorkspaceMemberRoleSchema,
+  }),
+  loadWorkspace,
+  requireWorkspaceAdmin,
+  updateWorkspaceMemberRole,
+);
+
+router.delete(
+  "/:workspaceId/members/:memberId",
+  authenticate,
+  validateRequest({ params: workspaceMemberIdParamSchema }),
+  loadWorkspace,
+  requireWorkspaceAdmin,
+  removeWorkspaceMember,
+);
+
+router.post(
+  "/:workspaceId/invitations",
+  authenticate,
+  validateRequest({
+    params: workspaceIdParamSchema,
+    body: createWorkspaceInvitationSchema,
+  }),
+  loadWorkspace,
+  requireWorkspaceAdmin,
+  createWorkspaceInvitation,
+);
+
+router.get(
+  "/:workspaceId/invitations",
+  authenticate,
+  validateRequest({ params: workspaceIdParamSchema }),
+  loadWorkspace,
+  requireWorkspaceAdmin,
+  listWorkspaceInvitations,
+);
+
+router.delete(
+  "/:workspaceId/invitations/:invitationId",
+  authenticate,
+  validateRequest({ params: invitationIdParamSchema }),
+  loadWorkspace,
+  requireWorkspaceAdmin,
+  revokeWorkspaceInvitation,
 );
 
 router.get(

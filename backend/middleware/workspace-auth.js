@@ -32,6 +32,32 @@ const WORKSPACE_PERMISSIONS = Object.freeze({
   }),
 });
 
+const WORKSPACE_INVITATION_ROLES = Object.freeze(["admin", "member", "viewer"]);
+
+const canInviteWorkspaceRole = (actorRole, invitedRole) => {
+  if (!WORKSPACE_INVITATION_ROLES.includes(invitedRole)) return false;
+  if (actorRole === "owner") return true;
+  return actorRole === "admin" && ["member", "viewer"].includes(invitedRole);
+};
+
+const canManageWorkspaceInvitation = (actorRole, invitedRole) =>
+  actorRole === "owner" ||
+  (actorRole === "admin" && ["member", "viewer"].includes(invitedRole));
+
+const canManageWorkspaceMember = (actorRole, targetRole, nextRole = null) => {
+  if (targetRole === "owner" || nextRole === "owner") return false;
+
+  if (actorRole === "owner") {
+    return nextRole === null || WORKSPACE_INVITATION_ROLES.includes(nextRole);
+  }
+
+  if (actorRole !== "admin" || !["member", "viewer"].includes(targetRole)) {
+    return false;
+  }
+
+  return nextRole === null || ["member", "viewer"].includes(nextRole);
+};
+
 const getReferencedId = (value) => value?._id ?? value;
 
 const idsMatch = (left, right) =>
@@ -99,6 +125,10 @@ const requireWorkspaceOwner = requireWorkspaceRoles(["owner"]);
 
 export {
   WORKSPACE_PERMISSIONS,
+  WORKSPACE_INVITATION_ROLES,
+  canInviteWorkspaceRole,
+  canManageWorkspaceInvitation,
+  canManageWorkspaceMember,
   getWorkspaceMembership,
   getWorkspaceRole,
   hasWorkspaceRole,

@@ -89,6 +89,35 @@ const workspaceIdParamSchema = z.object({
     .regex(/^[0-9a-fA-F]{24}$/, "Invalid workspace ID"),
 });
 
+const workspaceInvitationRoleSchema = z.enum(["admin", "member", "viewer"]);
+
+const createWorkspaceInvitationSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
+  role: workspaceInvitationRoleSchema,
+});
+
+const invitationIdParamSchema = workspaceIdParamSchema.extend({
+  invitationId: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid invitation ID"),
+});
+
+const invitationTokenParamSchema = z.object({
+  token: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/, "Invalid invitation token"),
+});
+
+const workspaceMemberIdParamSchema = workspaceIdParamSchema.extend({
+  memberId: z
+    .string()
+    .regex(/^[0-9a-fA-F]{24}$/, "Invalid member ID"),
+});
+
+const updateWorkspaceMemberRoleSchema = z.object({
+  role: workspaceInvitationRoleSchema,
+});
+
 export {
   registerSchema,
   loginSchema,
@@ -98,4 +127,9 @@ export {
   createWorkspaceSchema,
   updateWorkspaceSchema,
   workspaceIdParamSchema,
+  createWorkspaceInvitationSchema,
+  invitationIdParamSchema,
+  invitationTokenParamSchema,
+  updateWorkspaceMemberRoleSchema,
+  workspaceMemberIdParamSchema,
 };

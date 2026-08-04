@@ -8,6 +8,14 @@ const getResendClient = () => {
   return new Resend(process.env.RESEND_API);
 };
 
+const escapeHtml = (value) =>
+  String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+
 export const sendVerificationEmail = async (email, verificationToken) => {
   try {
     const resend = getResendClient();
@@ -67,6 +75,52 @@ export const sendResetPasswordEmail = async (email, resetToken) => {
 
   } catch (error) {
     console.error("Email error:", error);
+    return false;
+  }
+};
+
+export const sendWorkspaceInvitationEmail = async ({
+  email,
+  invitationUrl,
+  inviterName,
+  role,
+  workspaceName,
+  expiresAt,
+}) => {
+  try {
+    const resend = getResendClient();
+    const safeWorkspaceName = escapeHtml(workspaceName);
+    const safeInviterName = escapeHtml(inviterName);
+    const safeRole = escapeHtml(role);
+    const safeInvitationUrl = escapeHtml(invitationUrl);
+    const expiration = new Intl.DateTimeFormat("en", {
+      dateStyle: "long",
+      timeStyle: "short",
+      timeZone: "UTC",
+    }).format(expiresAt);
+
+    const { data, error } = await resend.emails.send({
+      from: "FlowDesk <onboarding@resend.dev>",
+      to: email,
+      subject: `You're invited to ${workspaceName} on FlowDesk`,
+      html: `
+        <h2>Join ${safeWorkspaceName} on FlowDesk</h2>
+        <p>${safeInviterName} invited you to join as a <strong>${safeRole}</strong>.</p>
+        <p><a href="${safeInvitationUrl}">Accept workspace invitation</a></p>
+        <p>This invitation expires on ${escapeHtml(expiration)} UTC.</p>
+        <p>If you weren't expecting this invitation, you can ignore this email.</p>
+      `,
+    });
+
+    if (error) {
+      console.error("Workspace invitation Resend error:", error);
+      return false;
+    }
+
+    console.log("Workspace invitation email sent:", data);
+    return true;
+  } catch (error) {
+    console.error("Workspace invitation email error:", error);
     return false;
   }
 };

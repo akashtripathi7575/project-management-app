@@ -17,6 +17,7 @@ const IDS = {
 
 let User;
 let Workspace;
+let WorkspaceInvitation;
 let workspaceRoutes;
 let server;
 let baseUrl;
@@ -25,6 +26,7 @@ let originalUserFindById;
 let originalWorkspaceCreate;
 let originalWorkspaceFind;
 let originalWorkspaceFindById;
+let originalWorkspaceInvitationDeleteMany;
 
 const users = new Map();
 const workspaces = new Map();
@@ -121,12 +123,14 @@ const apiRequest = async (method, path, { userId, body } = {}) => {
 before(async () => {
   ({ default: User } = await import("../models/user.js"));
   ({ default: Workspace } = await import("../models/workspace.js"));
+  ({ default: WorkspaceInvitation } = await import("../models/workspace-invitation.js"));
   ({ default: workspaceRoutes } = await import("../routes/workspace.js"));
 
   originalUserFindById = User.findById;
   originalWorkspaceCreate = Workspace.create;
   originalWorkspaceFind = Workspace.find;
   originalWorkspaceFindById = Workspace.findById;
+  originalWorkspaceInvitationDeleteMany = WorkspaceInvitation.deleteMany;
 
   User.findById = async (userId) => users.get(userId.toString()) ?? null;
   Workspace.create = async (data) => {
@@ -162,6 +166,7 @@ before(async () => {
   });
   Workspace.findById = async (workspaceId) =>
     workspaces.get(workspaceId.toString()) ?? null;
+  WorkspaceInvitation.deleteMany = async () => ({ deletedCount: 0 });
 
   const app = express();
   app.use(express.json());
@@ -197,6 +202,7 @@ after(async () => {
   Workspace.create = originalWorkspaceCreate;
   Workspace.find = originalWorkspaceFind;
   Workspace.findById = originalWorkspaceFindById;
+  WorkspaceInvitation.deleteMany = originalWorkspaceInvitationDeleteMany;
 
   await new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
