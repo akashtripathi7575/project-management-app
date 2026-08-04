@@ -2,8 +2,8 @@
 
 FlowDesk is an in-progress full-stack project-management application built
 with React Router, TypeScript, Express, and MongoDB. The current version
-contains authentication, protected workspaces, workspace collaboration, and
-workspace-scoped project management. Tasks are planned for the next phase.
+contains authentication, protected workspaces, workspace collaboration,
+workspace-scoped project management, and task/Kanban workflows.
 
 ## Current features
 
@@ -19,6 +19,8 @@ workspace-scoped project management. Tasks are planned for the next phase.
 - Public invitation preview and authenticated acceptance flow
 - Workspace-scoped Project CRUD with search, status filters, and deadline sorting
 - Permission-aware Project screens and real dashboard metrics
+- Workspace-authorized Task CRUD, assignees, filters, My Tasks, and Kanban ordering
+- Task-derived project progress with no stored or manually editable percentage
 
 Email-verification enforcement during login is intentionally disabled until a
 production Resend domain is configured. The email functionality remains in
@@ -203,7 +205,7 @@ A project belongs to exactly one workspace and contains a trimmed 2–100
 character name, optional description up to 1,000 characters, hexadecimal
 color, optional ISO deadline, creator reference, and timestamps. Status is one
 of `active`, `on-hold`, `completed`, or `archived`. Project progress is not
-stored; it will be derived from tasks after the Task foundation exists.
+stored; project details derive it from completed and total Task documents.
 
 Indexes support workspace listing, status filtering, created/deadline sorting,
 and workspace project-name lookup. Deleting a workspace also removes its
@@ -249,6 +251,39 @@ names and descriptions. `sort` is `created` or `deadline`; `order` is `asc` or
 Project-ID routes load the project’s workspace before applying centralized
 workspace role middleware, so changing an ID cannot bypass authorization.
 
+## Task backend
+
+A task belongs to one Project and that Project's Workspace. It stores a trimmed
+2-150 character title, optional description, status, priority, Workspace-member
+assignees, optional due date, up to ten normalized labels, creator, numeric
+order, and timestamps. Status is `todo`, `in-progress`, `review`, or `done`;
+priority is `low`, `medium`, `high`, or `critical`.
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api-v1/projects/:projectId/tasks` | Owner, admin, member | Create a task |
+| `GET` | `/api-v1/projects/:projectId/tasks` | Any member role | List and filter project tasks |
+| `GET` | `/api-v1/tasks/:taskId` | Any member role | Read a task |
+| `PATCH` | `/api-v1/tasks/:taskId` | Owner, admin, member | Update supported fields |
+| `PATCH` | `/api-v1/tasks/:taskId/move` | Owner, admin, member | Change task status and order |
+| `DELETE` | `/api-v1/tasks/:taskId` | Owner/admin; creator if member | Delete a task |
+| `GET` | `/api-v1/workspaces/:workspaceId/my-tasks` | Any member role | List the caller's assigned tasks |
+
+Task-ID routes resolve Task to Project to Workspace and reject mismatched
+references before role checks. Only current Workspace members can be assigned.
+Viewers are read-only. Owners and admins may delete any task; members may
+delete only tasks they created.
+
+Ordering uses sparse numeric values with a default gap of 1,024. A move writes
+only the moved task's status and order. Queries always use `_id` as a stable
+tie-breaker, so duplicate order values cannot hide tasks or make rendering
+nondeterministic. Clients may insert between adjacent values and periodically
+rebalance a column in a later phase; no full-project rewrite is required now.
+
+Task lists support status, priority, assignee, due-date range, search, sorting,
+and completed-task inclusion. Project progress is calculated as
+`done tasks / total tasks x 100`, with an empty project reported as zero.
+
 ## Workspace frontend
 
 Authenticated users can manage workspaces through these screens:
@@ -284,8 +319,9 @@ truth.
 | Route | Screen |
 | --- | --- |
 | `/dashboard/projects` | Selected-workspace project list, search, filters, sorting, and creation |
-| `/dashboard/projects/:projectId` | Project metadata and future-tasks empty section |
+| `/dashboard/projects/:projectId` | Project metadata, task progress, and Kanban board |
 | `/dashboard/projects/:projectId/settings` | Permission-aware editing and deletion |
+| `/dashboard/my-tasks` | Selected-workspace tasks assigned to the current user |
 
 The Project list uses the existing workspace context. Changing the header
 selection changes the query key and visible projects, and no Project request is
@@ -294,8 +330,10 @@ forms; TanStack Query updates detail caches and invalidates the relevant
 workspace lists after mutations.
 
 The dashboard derives total, active, completed, and seven-day deadline counts
-from real selected-workspace Project data. Tasks, Kanban, drag-and-drop, and
-task-derived progress remain intentionally reserved for Phase 2B.
+from real selected-workspace Project data. The Project board uses accessible
+buttons for status movement and supports create, edit, delete, search, and
+priority filtering without adding a drag-and-drop dependency. The backend is
+the authorization source of truth for every action.
 
 ## Verification commands
 
