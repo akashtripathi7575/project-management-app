@@ -3,7 +3,8 @@
 FlowDesk is an in-progress full-stack project-management application built
 with React Router, TypeScript, Express, and MongoDB. The current version
 contains the authentication foundation and protected dashboard shell.
-Workspace, project, and task management are planned for later phases.
+The backend Workspace foundation is implemented; frontend workspace
+integration, projects, and tasks are planned for later phases.
 
 ## Current features
 
@@ -12,6 +13,7 @@ Workspace, project, and task management are planned for later phases.
 - Email-verification and password-reset infrastructure through Resend
 - Session restoration and automatic logout after unauthorized API responses
 - Protected dashboard with a responsive, collapsible sidebar
+- Protected Workspace CRUD APIs with centralized role authorization
 
 Email-verification enforcement during login is intentionally disabled until a
 production Resend domain is configured. The email functionality remains in
@@ -95,6 +97,73 @@ default.
 The backend connects to MongoDB before it begins listening. If the database is
 unreachable, it exits instead of reporting a misleading successful startup.
 
+## Workspace backend
+
+### Model
+
+A workspace contains:
+
+- `name`: required, trimmed, 2-80 characters
+- `description`: optional, trimmed, up to 500 characters
+- `color`: a 3- or 6-digit hex color, defaulting to `#3B82F6`
+- `owner`: reference to the user who created the workspace
+- `members`: user references with `owner`, `admin`, `member`, or `viewer` roles
+- `createdAt` and `updatedAt` timestamps
+
+The creation endpoint always adds its authenticated user as both the `owner`
+and the single owner-role member. A user cannot appear twice in one membership
+array. Workspace names are unique per owner, compared case-insensitively.
+
+### Endpoints
+
+All Workspace endpoints require a valid bearer token.
+
+| Method | Endpoint | Required workspace access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api-v1/workspaces` | Authenticated user | Create a workspace |
+| `GET` | `/api-v1/workspaces` | Authenticated user | List the user's workspaces |
+| `GET` | `/api-v1/workspaces/:workspaceId` | Any member role | Read workspace details |
+| `PUT` | `/api-v1/workspaces/:workspaceId` | Owner or admin | Update name, description, or color |
+| `DELETE` | `/api-v1/workspaces/:workspaceId` | Owner only | Delete the workspace document |
+| `GET` | `/api-v1/workspaces/:workspaceId/members` | Any member role | Read membership |
+
+Creating a workspace:
+
+```json
+{
+  "name": "Product Engineering",
+  "description": "Planning and delivery for the product team",
+  "color": "#2563EB"
+}
+```
+
+Updating workspace information:
+
+```json
+{
+  "name": "Platform Engineering",
+  "color": "#16A34A"
+}
+```
+
+At least one update field is required. Owner and membership changes are not
+accepted by the general update endpoint.
+
+### Role permissions
+
+| Capability | Owner | Admin | Member | Viewer |
+| --- | :---: | :---: | :---: | :---: |
+| Read workspace and members | Yes | Yes | Yes | Yes |
+| Manage normal workspace content later | Yes | Yes | Yes | No |
+| Manage workspace settings | Yes | Yes | No | No |
+| Manage non-owner members later | Yes | Yes | No | No |
+| Remove or change the owner | Yes | No | No | No |
+| Delete workspace | Yes | No | No | No |
+
+Permission resolution is centralized in
+`backend/middleware/workspace-auth.js`. Invitation and member-management
+endpoints are intentionally deferred to the next workspace slice.
+
 ## Verification commands
 
 Backend tests and syntax:
@@ -134,3 +203,17 @@ FlowDesk/
 - Resend's default onboarding sender is suitable only for its allowed test
   recipients. Configure a verified production domain before enforcing email
   verification during login.
+
+## Arcjet and Atlas verification
+
+- `ARCJET_KEY` is loaded from `backend/.env`; it is never committed.
+- Arcjet remains applied to registration, login, and forgot-password. Workspace
+  endpoints use JWT authentication plus workspace role authorization.
+- A Phase 1 live smoke request reached Arcjet successfully for registration
+  and login. This confirms initialization and request handling, but is not a
+  comprehensive rate-limit or bot-detection test.
+- The updated MongoDB URI was verified against Atlas. Startup connected before
+  the API began listening.
+- A temporary live user completed registration, login, profile retrieval, and
+  workspace create/read/update/delete. The user and workspace were confirmed
+  in Atlas and removed after the smoke test.
