@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Archive,
   CheckSquare,
+  ChevronsLeft,
   ChevronsRight,
   FolderOpen,
   LayoutDashboard,
@@ -63,11 +64,16 @@ export const SidebarComponent = ({
   return (
     <aside
       className={cn(
-        "flex min-h-screen shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-300",
+        "relative flex min-h-screen shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-300",
         isCollapsed ? "w-16 md:w-20" : "w-16 md:w-60",
       )}
     >
-      <div className="flex h-14 items-center border-b px-3 md:px-4">
+      <div
+        className={cn(
+          "relative flex h-14 items-center border-b px-3 md:px-4",
+          isCollapsed && "md:justify-center md:px-2",
+        )}
+      >
         <Link
           to="/dashboard"
           className="flex min-w-0 items-center gap-2"
@@ -84,14 +90,16 @@ export const SidebarComponent = ({
           type="button"
           variant="ghost"
           size="icon"
-          className="ml-auto hidden md:inline-flex"
+          className="absolute left-full top-1/2 z-10 hidden size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border bg-background shadow-sm hover:bg-accent md:inline-flex"
           onClick={() => setIsCollapsed((collapsed) => !collapsed)}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!isCollapsed}
         >
-          <ChevronsRight
-            className={cn("size-4", !isCollapsed && "rotate-180")}
-          />
+          {isCollapsed ? (
+            <ChevronsRight className="size-4" aria-hidden="true" />
+          ) : (
+            <ChevronsLeft className="size-4" aria-hidden="true" />
+          )}
         </Button>
       </div>
 
@@ -129,6 +137,7 @@ export const SidebarComponent = ({
               className={({ isActive }) =>
                 cn(
                   "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                  isCollapsed && "md:justify-center md:px-0",
                   isActive &&
                     "bg-sidebar-accent text-sidebar-accent-foreground",
                 )
