@@ -48,6 +48,11 @@ const deleteData = async <T>(path: string): Promise<T> => {
   return response.data;
 }
 
+const patchData = async <T>(path: string, data: unknown): Promise<T> => {
+  const response = await api.patch(path, data);
+  return response.data;
+}
+
 const getApiErrorMessage = (
   error: unknown,
   fallback = "Something went wrong. Please try again.",
@@ -56,4 +61,4 @@ const getApiErrorMessage = (
   return apiError.response?.data?.message || fallback;
 };
 
-export { postData, fetchData, updateData, deleteData, getApiErrorMessage };
+export { postData, fetchData, updateData, patchData, deleteData, getApiErrorMessage };
