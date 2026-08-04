@@ -4,8 +4,8 @@ import { useState } from "react";
 import {
   Archive,
   CheckSquare,
-  ChevronsLeft,
-  ChevronsRight,
+  ChevronLeft,
+  ChevronRight,
   FolderOpen,
   LayoutDashboard,
   Settings,
@@ -96,21 +96,21 @@ export const SidebarComponent = ({
           </Link>
         </div>
         <div className="pointer-events-none absolute inset-y-0 left-full hidden w-8 items-center justify-center md:flex">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="pointer-events-auto z-10 size-8 -translate-x-1/2 rounded-full border bg-background shadow-sm hover:bg-accent"
-          onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!isCollapsed}
-        >
-          {isCollapsed ? (
-            <ChevronsRight className="size-4" aria-hidden="true" />
-          ) : (
-            <ChevronsLeft className="size-4" aria-hidden="true" />
-          )}
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="pointer-events-auto z-10 size-8 -translate-x-1/2 rounded-full border bg-background shadow-sm hover:bg-accent"
+            onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCollapsed}
+          >
+            {isCollapsed ? (
+              <ChevronRight className="size-4" aria-hidden="true" />
+            ) : (
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            )}
+          </Button>
         </div>
       </div>
 
