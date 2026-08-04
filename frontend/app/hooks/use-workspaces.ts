@@ -42,6 +42,14 @@ export const useCreateWorkspaceMutation = () => {
     mutationFn: (input: CreateWorkspaceInput) => workspaceApi.create(input),
     onSuccess: (response) => {
       queryClient.setQueryData(workspaceKeys.detail(response.workspace._id), response);
+      queryClient.setQueryData<WorkspacesResponse>(
+        workspaceKeys.list(),
+        (current) => ({
+          workspaces: current
+            ? [...current.workspaces, response.workspace]
+            : [response.workspace],
+        }),
+      );
       void queryClient.invalidateQueries({ queryKey: workspaceKeys.list() });
     },
   });
