@@ -1,6 +1,6 @@
 import { useAuth } from "@/provider/auth-context";
 import { Button } from "../ui/button";
-import { Bell, Check, PlusCircle } from "lucide-react";
+import { Check, PlusCircle } from "lucide-react";
 import { Link } from "react-router";
 import { WorkspaceAvatar } from "../workspace-avatar";
 import {
@@ -15,6 +15,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { useWorkspace } from "@/provider/workspace-context";
 import { Skeleton } from "../ui/skeleton";
+import { NotificationMenu } from "../notification-menu";
 
 interface HeaderProps {
   onCreateWorkspace: () => void;
@@ -86,9 +87,7 @@ export const Header = ({
         )}
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" disabled aria-label="Notifications coming soon">
-            <Bell />
-          </Button>
+          <NotificationMenu />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

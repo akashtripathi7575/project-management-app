@@ -12,6 +12,7 @@ import {
   Users,
   Workflow,
   FolderKanban,
+  Bell,
 } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { Button } from "../ui/button";
@@ -45,6 +46,12 @@ const navItems = [
     title: "Members",
     href: "/dashboard/members",
     icon: Users,
+    available: true,
+  },
+  {
+    title: "Notifications",
+    href: "/dashboard/notifications",
+    icon: Bell,
     available: true,
   },
   {

@@ -120,3 +120,35 @@ export interface TaskActivity {
     metadata: Record<string, unknown>;
     createdAt: string;
 }
+
+export type NotificationType =
+    | "task-assigned"
+    | "task-status-changed"
+    | "comment-added"
+    | "workspace-invitation"
+    | "invitation-accepted"
+    | "member-role-changed"
+    | "member-removed"
+    | "task-due-soon";
+
+export interface FlowDeskNotification {
+    _id: string;
+    recipient: string;
+    actor?: string | null;
+    workspace?: string | null;
+    type: NotificationType;
+    title: string;
+    message: string;
+    link?: string | null;
+    relatedEntity?: {
+        task?: string;
+        project?: string;
+        comment?: string;
+        invitation?: string;
+        user?: string;
+    };
+    isRead: boolean;
+    readAt?: string | null;
+    createdAt: string;
+    updatedAt: string;
+}

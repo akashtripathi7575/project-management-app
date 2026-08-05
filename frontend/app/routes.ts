@@ -16,6 +16,7 @@ export default [
         route("dashboard/members", "routes/dashboard/members.tsx"),
         route("dashboard/projects", "routes/dashboard/projects.tsx"),
         route("dashboard/my-tasks", "routes/dashboard/my-tasks.tsx"),
+        route("dashboard/notifications", "routes/dashboard/notifications.tsx"),
         route("dashboard/tasks/:taskId", "routes/dashboard/task-details.tsx"),
         route("dashboard/projects/:projectId", "routes/dashboard/project-details.tsx"),
         route("dashboard/projects/:projectId/settings", "routes/dashboard/project-settings.tsx"),
