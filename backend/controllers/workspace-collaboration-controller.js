@@ -8,6 +8,12 @@ import Workspace from "../models/workspace.js";
 import User from "../models/user.js";
 import { sendWorkspaceInvitationEmail } from "../libs/send-email.js";
 import {
+  notifyInvitationAccepted,
+  notifyMemberRemoved,
+  notifyMemberRoleChanged,
+  notifyWorkspaceInvitation,
+} from "../libs/notification-events.js";
+import {
   canInviteWorkspaceRole,
   canManageWorkspaceInvitation,
   canManageWorkspaceMember,
@@ -101,6 +107,16 @@ const createWorkspaceInvitation = async (req, res) => {
       workspaceName: req.workspace.name,
       expiresAt,
     });
+
+    if (existingUser) {
+      await notifyWorkspaceInvitation({
+        invitation,
+        recipient: existingUser._id,
+        actor: req.user._id,
+        workspace: req.workspace,
+        rawToken,
+      });
+    }
 
     await invitation.populate(invitationPopulation);
 
@@ -208,6 +224,7 @@ const acceptWorkspaceInvitation = async (req, res) => {
   const tokenHash = hashInvitationToken(req.params.token);
   const session = await mongoose.startSession();
   let workspace;
+  let acceptedInvitation;
   let rejection;
 
   try {
@@ -269,6 +286,7 @@ const acceptWorkspaceInvitation = async (req, res) => {
 
       await workspace.save({ session });
       await invitation.save({ session });
+      acceptedInvitation = invitation;
     });
 
     if (rejection) {
@@ -276,6 +294,11 @@ const acceptWorkspaceInvitation = async (req, res) => {
     }
 
     await workspace.populate(workspaceUserPopulation);
+    await notifyInvitationAccepted({
+      invitation: acceptedInvitation,
+      workspace,
+      actor: req.user,
+    });
     res.status(200).json({
       message: "Workspace invitation accepted.",
       workspace,
@@ -317,6 +340,7 @@ const updateWorkspaceMemberRole = async (req, res) => {
   }
 
   try {
+    const previousRole = membership.role;
     membership.role = req.body.role;
     await req.workspace.save();
     await req.workspace.populate(workspaceUserPopulation);
@@ -324,6 +348,16 @@ const updateWorkspaceMemberRole = async (req, res) => {
       req.workspace,
       req.params.memberId,
     );
+
+    if (previousRole !== req.body.role) {
+      await notifyMemberRoleChanged({
+        recipient: req.params.memberId,
+        actor: req.user._id,
+        workspace: req.workspace,
+        previousRole,
+        nextRole: req.body.role,
+      });
+    }
 
     res.status(200).json({
       message: "Workspace member role updated.",
@@ -362,6 +396,12 @@ const removeWorkspaceMember = async (req, res) => {
       (member) => !idsMatch(member.user, req.params.memberId),
     );
     await req.workspace.save();
+
+    await notifyMemberRemoved({
+      recipient: req.params.memberId,
+      actor: req.user._id,
+      workspace: req.workspace,
+    });
 
     res.status(200).json({ message: "Workspace member removed." });
   } catch (error) {

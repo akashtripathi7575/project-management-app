@@ -1,6 +1,10 @@
 import Task, { TASK_ORDER_GAP } from "../models/task.js";
 import { idsMatch } from "../middleware/workspace-auth.js";
 import { recordTaskActivity } from "../libs/task-activity.js";
+import {
+  notifyTaskAssigned,
+  notifyTaskStatusChanged,
+} from "../libs/notification-events.js";
 
 const taskPopulation = [
   { path: "assignees", select: "name email profilePicture" },
@@ -48,6 +52,12 @@ const createTask = async (req, res) => {
     });
     await task.populate(taskPopulation);
     await recordTaskActivity({ task, actor: req.user._id, action: "task_created" });
+    await notifyTaskAssigned({
+      task,
+      actor: req.user._id,
+      recipients: task.assignees,
+      eventKey: "created",
+    });
     res.status(201).json({ message: "Task created successfully.", task });
   } catch (error) {
     if (handleTaskWriteError(error, res)) return;
@@ -125,10 +135,29 @@ const updateTask = async (req, res) => {
     if (before.status !== req.task.status) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "status_changed", metadata: { before: before.status, after: req.task.status } }));
     if (before.priority !== req.task.priority) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "priority_changed", metadata: { before: before.priority, after: req.task.priority } }));
     const afterAssignees = req.task.assignees.map((assignee) => assignee.toString()).sort();
+    const previousAssignees = new Set(before.assignees);
+    const newlyAssigned = req.task.assignees.filter(
+      (assignee) => !previousAssignees.has(assignee.toString()),
+    );
     if (before.assignees.join(",") !== afterAssignees.join(",")) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "assignees_changed", metadata: { before: before.assignees, after: afterAssignees } }));
     const afterDueDate = toIsoDate(req.task.dueDate);
     if (before.dueDate !== afterDueDate) activity.push(recordTaskActivity({ task: req.task, actor: req.user._id, action: "due_date_changed", metadata: { before: before.dueDate, after: afterDueDate } }));
     await Promise.all(activity);
+    if (newlyAssigned.length > 0) {
+      await notifyTaskAssigned({
+        task: req.task,
+        actor: req.user._id,
+        recipients: newlyAssigned,
+        eventKey: `v${req.task.__v}`,
+      });
+    }
+    if (before.status !== req.task.status) {
+      await notifyTaskStatusChanged({
+        task: req.task,
+        actor: req.user._id,
+        previousStatus: before.status,
+      });
+    }
     await req.task.populate(taskPopulation);
     res.status(200).json({ message: "Task updated successfully.", task: req.task });
   } catch (error) {
@@ -203,6 +232,11 @@ const moveTask = async (req, res) => {
     await req.task.save();
     if (previousStatus !== req.task.status) {
       await recordTaskActivity({ task: req.task, actor: req.user._id, action: "status_changed", metadata: { before: previousStatus, after: req.task.status } });
+      await notifyTaskStatusChanged({
+        task: req.task,
+        actor: req.user._id,
+        previousStatus,
+      });
     }
     await req.task.populate(taskPopulation);
     res.status(200).json({ message: "Task moved successfully.", task: req.task });

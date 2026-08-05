@@ -3,6 +3,7 @@ import TaskComment from "../models/task-comment.js";
 import TaskActivity from "../models/task-activity.js";
 import { recordTaskActivity } from "../libs/task-activity.js";
 import { idsMatch } from "../middleware/workspace-auth.js";
+import { notifyTaskCommentAdded } from "../libs/notification-events.js";
 
 const authorPopulation = { path: "author", select: "name email profilePicture" };
 const actorPopulation = { path: "actor", select: "name email profilePicture" };
@@ -73,6 +74,11 @@ const createTaskComment = async (req, res) => {
     const comment = await TaskComment.create({ task: req.task._id, project: req.project._id, workspace: req.workspace._id, author: req.user._id, body: req.body.body });
     await comment.populate(authorPopulation);
     await recordTaskActivity({ task: req.task, actor: req.user._id, action: "comment_added", metadata: { commentId: comment._id } });
+    await notifyTaskCommentAdded({
+      task: req.task,
+      comment,
+      actor: req.user._id,
+    });
     res.status(201).json({ message: "Comment added successfully.", comment });
   } catch (error) {
     if (error?.name === "ValidationError") return res.status(400).json({ message: error.message });
