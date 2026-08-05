@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "notifications:due": "node scripts/generate-due-notifications.js"
   },
   "author": "",
   "license": "ISC",
