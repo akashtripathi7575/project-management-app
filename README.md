@@ -23,6 +23,7 @@ workspace-scoped project management, and task/Kanban workflows.
 - Pointer, touch, and keyboard Kanban drag-and-drop with optimistic updates
 - Direct task details with subtasks, comments, and an activity timeline
 - Protected in-app notification storage and lifecycle APIs
+- Event-driven notification bell, filters, unread state, and notification history
 - Task-derived project progress with no stored or manually editable percentage
 
 Email-verification enforcement during login is intentionally disabled until a
@@ -384,6 +385,25 @@ duplicate key as an already-handled notification. Other creation failures are
 logged with only safe operational identifiers and return without throwing, so
 future business-event integrations can avoid corrupting their primary action.
 
+`backend/libs/notification-events.js` defines the safe display text and
+recipient rules used by application controllers. Task creation and updates
+notify only newly assigned users. Real status changes notify current assignees
+and the Task creator, while same-status Kanban reorders remain silent. New
+comments notify those same stakeholders with a short plain-text preview.
+Workspace invitation creation notifies an invitee only when the normalized
+email already belongs to a FlowDesk account; email invitations still work for
+unregistered addresses. Successful invitation acceptance notifies the owner
+and distinct inviter only after the membership transaction commits. Role
+changes notify the affected user, and successful member removals create a
+durable notification without a now-inaccessible Workspace link.
+
+Notification event calls occur after their primary writes succeed. The central
+service absorbs and safely logs creation failures, so notification storage does
+not turn a successful Task, comment, invitation, role, or removal operation into
+a failed business response. Actor exclusions and recipient normalization avoid
+self-notifications and duplicates. Assignment/status/invitation events use
+event-specific deduplication keys; separate comments remain separate events.
+
 All Notification endpoints require JWT authentication:
 
 | Method | Endpoint | Purpose |
@@ -404,9 +424,44 @@ recipient-scoped deduplication.
 Every read and mutation filter includes the authenticated user's ID as the
 recipient. Another user's notification therefore returns the same not-found
 response as an unavailable notification. Invalid IDs and query values are
-rejected through Zod before controllers run. Notification event triggers,
-scheduled reminders, frontend polling, UI, WebSockets, email, and push delivery
-remain intentionally outside Phase 3A.1.
+rejected through Zod before controllers run. Phase 3A.1 intentionally stopped
+at this protected storage and lifecycle boundary; the following sections
+describe the later event and frontend integration.
+
+## Due-soon notifications
+
+`backend/libs/due-notification-service.js` scans incomplete Tasks with a due
+date inside a configurable future window, defaulting to 24 hours. It intersects
+Task assignees with current Workspace membership before notification creation,
+so removed users are ignored. A recipient-scoped key containing the Task and
+window prevents duplicate reminders from repeated scans.
+
+No queue or scheduler is installed. Developers can invoke one safe scan
+manually; an optional numeric argument overrides the window in hours:
+
+```powershell
+cd backend
+npm run notifications:due
+npm run notifications:due -- 48
+```
+
+The command reports only aggregate scan counts. Production scheduling remains
+a deployment concern for a later phase.
+
+## Notification frontend
+
+Authenticated dashboards expose a notification bell with a polling unread
+badge, five-item newest-first preview, mark-all-read action, safe navigation,
+loading/error/empty states, and a link to the full history. The full page is
+available at `/dashboard/notifications` and from the sidebar. It supports all
+or unread-only visibility, type filtering, server pagination, marking an item
+read when opened, mark-all-read, deletion, retry states, and responsive layouts.
+
+TanStack Query owns notification list and unread-count caches. Read, read-all,
+and delete mutations invalidate the shared notification key so the header and
+full page converge on the same server state. The unread badge refreshes every
+30 seconds and visible lists every 60 seconds; no WebSocket, push, or email
+notification delivery was introduced.
 
 ## Verification commands
 
