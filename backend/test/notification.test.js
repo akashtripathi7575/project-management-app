@@ -15,8 +15,10 @@ const IDS = {
 
 let User;
 let Notification;
+let Task;
 let createNotification;
 let createNotifications;
+let generateDueSoonNotifications;
 let notificationRoutes;
 let server;
 let baseUrl;
@@ -24,6 +26,8 @@ const originals = {};
 const users = new Map();
 const notifications = new Map();
 const deduplicationKeys = new Set();
+let dueTasks = [];
+let dueTaskFilter;
 
 const id = (value) => (value?._id ?? value)?.toString();
 const tokenFor = (userId) => jwt.sign({ userId }, process.env.JWT_SECRET);
@@ -89,7 +93,9 @@ const request = async (method, path, userId) => {
 before(async () => {
   ({ default: User } = await import("../models/user.js"));
   ({ default: Notification } = await import("../models/notification.js"));
+  ({ default: Task } = await import("../models/task.js"));
   ({ createNotification, createNotifications } = await import("../libs/notification-service.js"));
+  ({ generateDueSoonNotifications } = await import("../libs/due-notification-service.js"));
   ({ default: notificationRoutes } = await import("../routes/notification.js"));
 
   Object.assign(originals, {
@@ -100,6 +106,7 @@ before(async () => {
     notificationFindOne: Notification.findOne,
     notificationUpdateMany: Notification.updateMany,
     notificationFindOneAndDelete: Notification.findOneAndDelete,
+    taskFind: Task.find,
   });
 
   User.findById = async (userId) => users.get(id(userId)) ?? null;
@@ -141,6 +148,12 @@ before(async () => {
     notifications.delete(id(notification._id));
     return notification;
   };
+  Task.find = (filter) => ({
+    async populate() {
+      dueTaskFilter = filter;
+      return dueTasks;
+    },
+  });
 
   const app = express();
   app.use(express.json());
@@ -156,6 +169,8 @@ beforeEach(() => {
   users.clear();
   notifications.clear();
   deduplicationKeys.clear();
+  dueTasks = [];
+  dueTaskFilter = undefined;
   users.set(IDS.user, { _id: IDS.user, name: "Recipient", email: "recipient@example.com" });
   users.set(IDS.otherUser, { _id: IDS.otherUser, name: "Other", email: "other@example.com" });
   users.set(IDS.actor, { _id: IDS.actor, name: "Actor", email: "actor@example.com" });
@@ -169,6 +184,7 @@ after(async () => {
   Notification.findOne = originals.notificationFindOne;
   Notification.updateMany = originals.notificationUpdateMany;
   Notification.findOneAndDelete = originals.notificationFindOneAndDelete;
+  Task.find = originals.taskFind;
   await new Promise((resolve, reject) =>
     server.close((error) => (error ? reject(error) : resolve())),
   );
@@ -227,6 +243,40 @@ test("notification service excludes users and prevents recipient-scoped duplicat
   });
   assert.equal(duplicate, null);
   assert.equal(notifications.size, 2);
+});
+
+test("due-soon generation filters eligible tasks, current members, and duplicate reminders", async () => {
+  const now = new Date("2026-08-05T00:00:00.000Z");
+  dueTasks = [{
+    _id: "807f1f77bcf86cd799439051",
+    title: "Prepare release",
+    project: "707f1f77bcf86cd799439051",
+    assignees: [IDS.user, IDS.otherUser],
+    workspace: {
+      _id: IDS.workspace,
+      members: [{ user: IDS.user, role: "member" }],
+    },
+  }];
+
+  const first = await generateDueSoonNotifications({ now });
+  const second = await generateDueSoonNotifications({ now });
+  assert.deepEqual(first, { tasksScanned: 1, notificationsCreated: 1 });
+  assert.deepEqual(second, { tasksScanned: 1, notificationsCreated: 0 });
+  assert.deepEqual(dueTaskFilter.status, { $ne: "done" });
+  assert.equal(dueTaskFilter.dueDate.$gt.toISOString(), now.toISOString());
+  assert.equal(dueTaskFilter.dueDate.$lte.toISOString(), "2026-08-06T00:00:00.000Z");
+  assert.equal(notifications.size, 1);
+  const [notification] = notifications.values();
+  assert.equal(id(notification.recipient), IDS.user);
+  assert.equal(notification.type, "task-due-soon");
+  assert.equal(notification.deduplicationKey, "task-due-soon:807f1f77bcf86cd799439051:24h");
+});
+
+test("due-soon generation validates its configurable reminder window", async () => {
+  await assert.rejects(
+    generateDueSoonNotifications({ reminderWindowHours: 0 }),
+    RangeError,
+  );
 });
 
 test("notification APIs require authentication and validate IDs", async () => {

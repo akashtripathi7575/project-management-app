@@ -24,6 +24,7 @@ let User;
 let Workspace;
 let WorkspaceInvitation;
 let Project;
+let Notification;
 let workspaceRoutes;
 let invitationRoutes;
 let server;
@@ -41,10 +42,12 @@ let originalWorkspaceInvitationFind;
 let originalWorkspaceInvitationFindOne;
 let originalWorkspaceInvitationUpdateMany;
 let originalMongooseStartSession;
+let originalNotificationCreate;
 
 const users = new Map();
 const workspaces = new Map();
 const invitations = new Map();
+const eventNotifications = [];
 let invitationSequence = 0;
 
 const createQuery = (resolver) => {
@@ -261,6 +264,7 @@ before(async () => {
   ({ default: Workspace } = await import("../models/workspace.js"));
   ({ default: WorkspaceInvitation } = await import("../models/workspace-invitation.js"));
   ({ default: Project } = await import("../models/project.js"));
+  ({ default: Notification } = await import("../models/notification.js"));
   ({ default: workspaceRoutes } = await import("../routes/workspace.js"));
   ({ default: invitationRoutes } = await import("../routes/invitation.js"));
 
@@ -276,6 +280,7 @@ before(async () => {
   originalWorkspaceInvitationFindOne = WorkspaceInvitation.findOne;
   originalWorkspaceInvitationUpdateMany = WorkspaceInvitation.updateMany;
   originalMongooseStartSession = mongoose.startSession;
+  originalNotificationCreate = Notification.create;
 
   User.findById = async (userId) => users.get(userId.toString()) ?? null;
   User.findOne = async ({ email }) =>
@@ -381,6 +386,11 @@ before(async () => {
     return { deletedCount };
   };
   Project.deleteMany = async () => ({ deletedCount: 0 });
+  Notification.create = async (data) => {
+    const notification = { _id: new mongoose.Types.ObjectId().toString(), ...data };
+    eventNotifications.push(notification);
+    return notification;
+  };
   mongoose.startSession = async () => ({
     async withTransaction(callback) {
       await callback();
@@ -409,6 +419,7 @@ beforeEach(() => {
   workspaces.clear();
   invitations.clear();
   invitationSequence = 0;
+  eventNotifications.length = 0;
 
   for (const userId of Object.values(IDS).slice(0, 5)) {
     users.set(userId, {
@@ -433,6 +444,7 @@ after(async () => {
   WorkspaceInvitation.findOne = originalWorkspaceInvitationFindOne;
   WorkspaceInvitation.updateMany = originalWorkspaceInvitationUpdateMany;
   mongoose.startSession = originalMongooseStartSession;
+  Notification.create = originalNotificationCreate;
 
   await new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
@@ -676,6 +688,17 @@ test("owner creates admin, member, and viewer invitations with hashed tokens", a
     assert.notEqual(stored.tokenHash, rawToken);
     assert.equal(stored.tokenHash.length, 64);
   }
+  assert.equal(eventNotifications.length, 0);
+});
+
+test("registered invitees receive an in-app invitation without blocking email invitations", async () => {
+  makeWorkspace();
+  const registered = await createInvitation({ email: "user-15@example.com", role: "viewer" });
+  assert.equal(registered.status, 201);
+  assert.equal(eventNotifications.length, 1);
+  assert.equal(eventNotifications[0].recipient, IDS.outsider);
+  assert.equal(eventNotifications[0].type, "workspace-invitation");
+  assert.equal(eventNotifications[0].link, new URL(registered.body.invitationUrl).pathname);
 });
 
 test("admin creates member and viewer invitations but cannot invite an admin", async () => {
@@ -824,6 +847,11 @@ test("matching-email user accepts an invitation exactly once", async () => {
     1,
   );
   assert.equal([...invitations.values()][0].status, "accepted");
+  const acceptedNotifications = eventNotifications.filter(
+    (notification) => notification.type === "invitation-accepted",
+  );
+  assert.equal(acceptedNotifications.length, 1);
+  assert.equal(idsMatch(acceptedNotifications[0].recipient, IDS.owner), true);
 });
 
 test("mismatched email cannot accept an invitation", async () => {
@@ -889,6 +917,10 @@ test("owner changes any non-owner member role", async () => {
     getWorkspaceRoleForTest(workspaces.get(IDS.workspace), IDS.member),
     "admin",
   );
+  assert.equal(eventNotifications.length, 1);
+  assert.equal(eventNotifications[0].type, "member-role-changed");
+  assert.equal(eventNotifications[0].recipient, IDS.member);
+  assert.match(eventNotifications[0].message, /member to admin/);
 });
 
 test("owner removes a non-owner member", async () => {
@@ -907,6 +939,10 @@ test("owner removes a non-owner member", async () => {
 
   assert.equal(result.status, 200);
   assert.equal(getWorkspaceRoleForTest(workspaces.get(IDS.workspace), IDS.admin), null);
+  assert.equal(eventNotifications.length, 1);
+  assert.equal(eventNotifications[0].type, "member-removed");
+  assert.equal(eventNotifications[0].recipient, IDS.admin);
+  assert.equal(eventNotifications[0].link, undefined);
 });
 
 test("admin manages member and viewer roles and removal", async () => {

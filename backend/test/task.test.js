@@ -18,12 +18,13 @@ const IDS = {
   task: "807f1f77bcf86cd799439031",
 };
 
-let User; let Workspace; let Project; let Task; let TaskActivity; let TaskComment; let workspaceRoutes; let projectRoutes; let taskRoutes;
+let User; let Workspace; let Project; let Task; let TaskActivity; let TaskComment; let Notification; let workspaceRoutes; let projectRoutes; let taskRoutes;
 let server; let baseUrl;
 const originals = {};
 const users = new Map(); const workspaces = new Map(); const projects = new Map(); const tasks = new Map();
 const activities = [];
 const comments = new Map();
+const eventNotifications = [];
 const id = (value) => (value?._id ?? value)?.toString();
 const tokenFor = (userId) => jwt.sign({ userId }, process.env.JWT_SECRET);
 
@@ -107,8 +108,9 @@ before(async () => {
   ({ default: Project } = await import("../models/project.js")); ({ default: Task } = await import("../models/task.js"));
   ({ default: TaskActivity } = await import("../models/task-activity.js"));
   ({ default: TaskComment } = await import("../models/task-comment.js"));
+  ({ default: Notification } = await import("../models/notification.js"));
   ({ default: workspaceRoutes } = await import("../routes/workspace.js")); ({ default: projectRoutes } = await import("../routes/project.js")); ({ default: taskRoutes } = await import("../routes/task.js"));
-  Object.assign(originals, { userFindById: User.findById, workspaceFindById: Workspace.findById, projectFindById: Project.findById, taskFindById: Task.findById, taskFind: Task.find, taskFindOne: Task.findOne, taskCreate: Task.create, activityCreate: TaskActivity.create, activityFind: TaskActivity.find, commentCreate: TaskComment.create, commentFind: TaskComment.find, commentFindById: TaskComment.findById });
+  Object.assign(originals, { userFindById: User.findById, workspaceFindById: Workspace.findById, projectFindById: Project.findById, taskFindById: Task.findById, taskFind: Task.find, taskFindOne: Task.findOne, taskCreate: Task.create, activityCreate: TaskActivity.create, activityFind: TaskActivity.find, commentCreate: TaskComment.create, commentFind: TaskComment.find, commentFindById: TaskComment.findById, notificationCreate: Notification.create });
   User.findById = async (userId) => users.get(id(userId)) ?? null;
   Workspace.findById = (workspaceId) => chain(() => workspaces.get(id(workspaceId)) ?? null);
   Project.findById = (projectId) => chain(() => projects.get(id(projectId)) ?? null);
@@ -125,11 +127,12 @@ before(async () => {
   TaskComment.create = async (data) => makeComment({ ...data, task: id(data.task), project: id(data.project), workspace: id(data.workspace), author: id(data.author) });
   TaskComment.find = (filter) => chain(() => [...comments.values()].filter((comment) => id(comment.task) === id(filter.task) && id(comment.workspace) === id(filter.workspace)));
   TaskComment.findById = async (commentId) => comments.get(id(commentId)) ?? null;
+  Notification.create = async (data) => { const notification = { _id: new mongoose.Types.ObjectId().toString(), ...data }; eventNotifications.push(notification); return notification; };
   const app = express(); app.use(express.json()); app.use("/api-v1/workspaces", workspaceRoutes); app.use("/api-v1/projects", projectRoutes); app.use("/api-v1/tasks", taskRoutes); app.use((error, req, res, next) => res.status(500).json({ message: error.message }));
   await new Promise((resolve) => { server = app.listen(0, "127.0.0.1", resolve); }); baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 beforeEach(() => {
-  users.clear(); workspaces.clear(); projects.clear(); tasks.clear(); comments.clear(); activities.length = 0;
+  users.clear(); workspaces.clear(); projects.clear(); tasks.clear(); comments.clear(); activities.length = 0; eventNotifications.length = 0;
   for (const key of ["owner", "admin", "member", "viewer", "outsider"]) users.set(IDS[key], { _id: IDS[key], name: key, email: `${key}@example.com` });
   makeWorkspace(); makeWorkspace(IDS.otherWorkspace, [{ user: IDS.outsider, role: "owner" }]); makeProject();
 });
@@ -138,6 +141,7 @@ after(async () => {
   Task.findById = originals.taskFindById; Task.find = originals.taskFind; Task.findOne = originals.taskFindOne; Task.create = originals.taskCreate;
   TaskActivity.create = originals.activityCreate;
   TaskActivity.find = originals.activityFind; TaskComment.create = originals.commentCreate; TaskComment.find = originals.commentFind; TaskComment.findById = originals.commentFindById;
+  Notification.create = originals.notificationCreate;
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
@@ -145,6 +149,34 @@ test("task creation requires authentication", async () => assert.equal((await re
 for (const role of ["owner", "admin", "member"]) test(`${role} can create tasks`, async () => {
   const response = await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS[role], { title: `${role} task`, labels: [" UX ", "ux"] });
   assert.equal(response.status, 201); assert.deepEqual(response.body.task.labels, ["ux"]); assert.equal(response.body.task.workspace, IDS.workspace);
+});
+test("task creation notifies assigned users except the actor", async () => {
+  const response = await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.owner, {
+    title: "Assigned task",
+    assignees: [IDS.owner, IDS.member],
+  });
+  assert.equal(response.status, 201);
+  assert.equal(eventNotifications.length, 1);
+  assert.equal(id(eventNotifications[0].recipient), IDS.member);
+  assert.equal(eventNotifications[0].type, "task-assigned");
+  assert.equal(eventNotifications[0].link, `/dashboard/tasks/${response.body.task._id}`);
+});
+test("notification failures do not fail task creation", async () => {
+  const create = Notification.create;
+  const error = console.error;
+  Notification.create = async () => { throw new Error("Notification storage unavailable"); };
+  console.error = () => {};
+  try {
+    const response = await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.owner, {
+      title: "Reliable task creation",
+      assignees: [IDS.member],
+    });
+    assert.equal(response.status, 201);
+    assert.equal(tasks.size, 1);
+  } finally {
+    Notification.create = create;
+    console.error = error;
+  }
 });
 test("viewer cannot create tasks", async () => assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.viewer, { title: "No" })).status, 403));
 test("only workspace members can be assigned", async () => assert.equal((await request("POST", `/api-v1/projects/${IDS.project}/tasks`, IDS.owner, { title: "Task", assignees: [IDS.outsider] })).status, 400));
@@ -173,6 +205,25 @@ test("member updates and moves a task", async () => {
   const moved = await request("PATCH", `/api-v1/tasks/${IDS.task}/move`, IDS.member, { status: "review", order: 512, version: updated.body.task.__v });
   assert.equal(moved.status, 200); assert.equal(moved.body.task.status, "review"); assert.equal(moved.body.task.order, 512);
 });
+test("task updates notify only new assignees and status stakeholders", async () => {
+  makeTask({ _id: IDS.task, assignees: [IDS.member], createdBy: IDS.owner });
+  const response = await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.admin, {
+    assignees: [IDS.viewer],
+    status: "review",
+  });
+  assert.equal(response.status, 200);
+  const assignmentRecipients = eventNotifications
+    .filter((item) => item.type === "task-assigned")
+    .map((item) => id(item.recipient));
+  assert.deepEqual(assignmentRecipients, [IDS.viewer]);
+  const statusRecipients = eventNotifications
+    .filter((item) => item.type === "task-status-changed")
+    .map((item) => id(item.recipient))
+    .sort();
+  assert.deepEqual(statusRecipients, [IDS.owner, IDS.viewer].sort());
+  assert.ok(eventNotifications.find((item) => item.type === "task-status-changed").message.includes("todo to review"));
+  assert.equal(eventNotifications.some((item) => id(item.recipient) === IDS.member), false);
+});
 test("viewer cannot update or move tasks", async () => {
   makeTask({ _id: IDS.task });
   assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}`, IDS.viewer, { priority: "high" })).status, 403);
@@ -193,6 +244,7 @@ test("same-column reorder calculates a beginning order", async () => {
   });
   assert.equal(response.status, 200);
   assert.equal(response.body.task.order, 512);
+  assert.equal(eventNotifications.length, 0);
 });
 
 test("cross-column reorder moves between adjacent tasks", async () => {
@@ -292,6 +344,18 @@ test("members create, read, edit, and delete their own comments", async () => {
   const edited = await request("PATCH", `/api-v1/tasks/${IDS.task}/comments/${commentId}`, IDS.member, { body: "Edited note" });
   assert.equal(edited.status, 200); assert.equal(edited.body.comment.body, "Edited note"); assert.ok(edited.body.comment.editedAt);
   assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}/comments/${commentId}`, IDS.member)).status, 200);
+});
+test("new comments notify task stakeholders without notifying the commenter", async () => {
+  makeTask({ _id: IDS.task, assignees: [IDS.member, IDS.viewer], createdBy: IDS.owner });
+  const body = "This is a deliberately long comment preview that should be shortened before it is stored inside the notification message for recipients.";
+  const response = await request("POST", `/api-v1/tasks/${IDS.task}/comments`, IDS.member, { body });
+  assert.equal(response.status, 201);
+  assert.deepEqual(
+    eventNotifications.map((item) => id(item.recipient)).sort(),
+    [IDS.owner, IDS.viewer].sort(),
+  );
+  assert.ok(eventNotifications.every((item) => item.type === "comment-added"));
+  assert.ok(eventNotifications.every((item) => !item.message.includes(body)));
 });
 
 test("users cannot edit another user's comment", async () => {
