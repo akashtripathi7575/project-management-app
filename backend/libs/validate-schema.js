@@ -71,6 +71,25 @@ const createSubtaskSchema = z.object({ title: z.string().trim().min(2).max(150) 
 const updateSubtaskSchema = z.object({ title: z.string().trim().min(2).max(150).optional(), completed: z.boolean().optional() }).strict()
   .refine((data) => Object.keys(data).length > 0, { message: "At least one subtask field is required" });
 const taskCommentSchema = z.object({ body: z.string().trim().min(1, "Comment cannot be empty").max(2000, "Comment must be at most 2000 characters") }).strict();
+const notificationTypeSchema = z.enum([
+  "task-assigned",
+  "task-status-changed",
+  "comment-added",
+  "workspace-invitation",
+  "invitation-accepted",
+  "member-role-changed",
+  "member-removed",
+  "task-due-soon",
+]);
+const notificationIdParamSchema = z.object({
+  notificationId: objectIdSchema("notification"),
+});
+const notificationListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  unreadOnly: z.enum(["true", "false"]).optional(),
+  type: notificationTypeSchema.optional(),
+});
 const taskListQuerySchema = z.object({
   status: taskStatusSchema.optional(),
   priority: taskPrioritySchema.optional(),
@@ -223,4 +242,6 @@ export {
   createSubtaskSchema,
   updateSubtaskSchema,
   taskCommentSchema,
+  notificationIdParamSchema,
+  notificationListQuerySchema,
 };
