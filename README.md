@@ -22,6 +22,7 @@ workspace-scoped project management, and task/Kanban workflows.
 - Workspace-authorized Task CRUD, assignees, filters, My Tasks, and Kanban ordering
 - Pointer, touch, and keyboard Kanban drag-and-drop with optimistic updates
 - Direct task details with subtasks, comments, and an activity timeline
+- Protected in-app notification storage and lifecycle APIs
 - Task-derived project progress with no stored or manually editable percentage
 
 Email-verification enforcement during login is intentionally disabled until a
@@ -359,6 +360,53 @@ can edit their own comments, while owners and admins can moderate deletions.
 Viewers can read task data, checklists, comments, and activity but receive no
 mutation controls. Checklist completion is intentionally independent of
 top-level Project progress, which continues to count only Tasks in `done`.
+
+## Notification backend
+
+The Notification foundation stores one recipient, an optional actor and
+Workspace, a fixed notification type, plain display title/message text, an
+optional internal application link, optional related entity IDs, read state,
+an optional read timestamp, an optional deduplication key, and timestamps.
+Supported initial types are `task-assigned`, `task-status-changed`,
+`comment-added`, `workspace-invitation`, `invitation-accepted`,
+`member-role-changed`, `member-removed`, and `task-due-soon`.
+
+Related records are represented only by optional identifiers. Notification
+listing does not require or populate those records, so deleting a Task,
+Project, invitation, Workspace, comment, actor, or other related entity does
+not prevent the stored notification text from rendering. Links must be
+internal paths. Arbitrary metadata and secret business data are not stored.
+
+`backend/libs/notification-service.js` is the central creation boundary. It
+creates one notification or a deduplicated set for multiple unique recipients,
+can exclude users such as the action actor, and treats a recipient-scoped
+duplicate key as an already-handled notification. Other creation failures are
+logged with only safe operational identifiers and return without throwing, so
+future business-event integrations can avoid corrupting their primary action.
+
+All Notification endpoints require JWT authentication:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api-v1/notifications` | List the authenticated user's notifications |
+| `GET` | `/api-v1/notifications/unread-count` | Return the user's accurate unread count |
+| `PATCH` | `/api-v1/notifications/:notificationId/read` | Idempotently mark one owned notification read |
+| `PATCH` | `/api-v1/notifications/read-all` | Mark only the caller's unread notifications read |
+| `DELETE` | `/api-v1/notifications/:notificationId` | Delete one owned notification |
+
+Listing is newest-first using `createdAt` and `_id` as a stable tie-breaker.
+It accepts `page` (default `1`), `limit` (default `20`, maximum `100`),
+`unreadOnly=true|false`, and one supported `type`. Responses include the page,
+limit, total result count, total pages, and next/previous-page flags. Compound
+indexes support recipient timelines, unread queries, type filtering, and
+recipient-scoped deduplication.
+
+Every read and mutation filter includes the authenticated user's ID as the
+recipient. Another user's notification therefore returns the same not-found
+response as an unavailable notification. Invalid IDs and query values are
+rejected through Zod before controllers run. Notification event triggers,
+scheduled reminders, frontend polling, UI, WebSockets, email, and push delivery
+remain intentionally outside Phase 3A.1.
 
 ## Verification commands
 
