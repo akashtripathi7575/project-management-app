@@ -1,3 +1,4 @@
+import { getSafeRedirectPath } from "@/lib/navigation";
 import { Bell, CheckCheck } from "lucide-react";
 import { useNavigate } from "react-router";
 import { NotificationItem } from "@/components/notification-item";
@@ -26,7 +27,7 @@ export function NotificationMenu() {
   const openNotification = (notificationId: string, link?: string | null) => {
     const notification = preview.data?.notifications.find((item) => item._id === notificationId);
     if (notification && !notification.isRead) markRead.mutate(notificationId);
-    if (link) navigate(link);
+    if (link) navigate(getSafeRedirectPath(link));
     else navigate("/dashboard/notifications");
   };
 

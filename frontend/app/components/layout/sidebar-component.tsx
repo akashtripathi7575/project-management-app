@@ -58,13 +58,13 @@ const navItems = [
     title: "Archived",
     href: "/dashboard/archived",
     icon: Archive,
-    available: false,
+    available: true,
   },
   {
     title: "Settings",
     href: "/dashboard/settings",
     icon: Settings,
-    available: false,
+    available: true,
   },
 ] as const;
 
@@ -78,7 +78,7 @@ export const SidebarComponent = ({
   return (
     <aside
       className={cn(
-        "relative flex min-h-screen shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-300",
+        "relative z-40 flex min-h-screen shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground transition-[width] duration-300",
         isCollapsed ? "w-16 md:w-[4.5rem]" : "w-16 md:w-60",
       )}
     >
@@ -151,7 +151,8 @@ export const SidebarComponent = ({
               key={item.href}
               to={item.href}
               end={item.href === "/dashboard"}
-              title={isCollapsed ? item.title : undefined}
+              title={item.title}
+              aria-label={item.title}
               className={({ isActive }) =>
                 cn(
                   "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",

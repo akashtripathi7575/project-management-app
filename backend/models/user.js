@@ -42,6 +42,7 @@ const userSchema = new mongoose.Schema({
         type: Date,
         select: false,
     },
+    tokenVersion: { type: Number, default: 0 },
     lastLogin: {
         type: Date,
     },
@@ -61,6 +62,8 @@ const userSchema = new mongoose.Schema({
     timestamps: true,
 });
 
+userSchema.index({ verificationTokenExpires: 1 }, { sparse: true });
+userSchema.index({ resetPasswordExpires: 1 }, { sparse: true });
 const User = mongoose.model("User", userSchema);
 
 export default User;

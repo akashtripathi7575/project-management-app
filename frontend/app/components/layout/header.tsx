@@ -31,7 +31,7 @@ export const Header = ({
     isLoading: workspacesLoading,
   } = useWorkspace();
   return (
-    <div className="bg-background sticky top-0 z-40 border-b">
+    <div className="bg-background sticky top-0 z-30 border-b">
       <div className="flex h-14 items-center justify-between px-4 sm:px-6 lg:px-8 py-4">
         {workspacesLoading ? (
           <Skeleton className="h-9 w-44" />
@@ -106,10 +106,10 @@ export const Header = ({
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuItem asChild><Link to="/dashboard/settings" className="font-semibold">My Account</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem disabled title="Profile settings are coming soon">
-                Profile (Soon)
+              <DropdownMenuItem asChild>
+                <Link to="/dashboard/settings">Profile &amp; settings</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={logout}>Log Out</DropdownMenuItem>

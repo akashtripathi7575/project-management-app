@@ -1,3 +1,4 @@
+import { passwordSchema } from "./account-schema.js";
 import { z } from "zod";
 
 const workspaceColorSchema = z
@@ -85,7 +86,7 @@ const notificationIdParamSchema = z.object({
   notificationId: objectIdSchema("notification"),
 });
 const notificationListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   unreadOnly: z.enum(["true", "false"]).optional(),
   type: notificationTypeSchema.optional(),
@@ -107,15 +108,13 @@ const taskListQuerySchema = z.object({
 const registerSchema = z.object({
   name: z
     .string()
+    .trim()
     .min(2, "Name must be at least 2 characters")
     .max(50, "Name must be at most 50 characters"),
   email: z
     .string()
     .email("Invalid email address"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(64, "Password must be at most 64 characters"),
+  password: passwordSchema,
 });
 
 const loginSchema = z.object({
@@ -129,7 +128,7 @@ const loginSchema = z.object({
 });
 
 const verifyEmailSchema = z.object({
-  token: z.string().min(1, "Verification token is required"),
+  token: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
 const forgotPasswordSchema = z.object({
@@ -139,11 +138,8 @@ const forgotPasswordSchema = z.object({
 });
 
 const resetPasswordSchema = z.object({
-  token: z.string().min(1, "Reset token is required"),
-  newPassword: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(64, "Password must be at most 64 characters"),
+  token: z.string().regex(/^[0-9a-f]{64}$/),
+  newPassword: passwordSchema,
 });
 
 const createWorkspaceSchema = z.object({

@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { requiresEmailVerification } from "../libs/production-config.js";
 import User from "../models/user.js";
 
 const authenticate = async (req, res, next) => {
@@ -11,13 +12,17 @@ const authenticate = async (req, res, next) => {
 
     const token = authHeader.split(" ")[1];
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    if (typeof decoded !== "object" || !/^[0-9a-fA-F]{24}$/.test(decoded.userId ?? "")) return res.status(401).json({ message: "Invalid token." });
 
     const user = await User.findById(decoded.userId);
     if (!user) {
       return res.status(401).json({ message: "Invalid token. User not found." });
     }
 
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0) || (requiresEmailVerification() && !user.isEmailVerified)) {
+      return res.status(401).json({ message: "Please sign in again with a verified account." });
+    }
     req.user = user;
     next();
   } catch (error) {

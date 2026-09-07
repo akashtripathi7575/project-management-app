@@ -21,8 +21,8 @@ export const sendVerificationEmail = async (email, verificationToken) => {
     const resend = getResendClient();
     const verifyUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
 
-    const { data, error } = await resend.emails.send({
-      from: "FlowDesk <onboarding@resend.dev>",
+    const { error } = await resend.emails.send({
+      from: process.env.EMAIL_FROM || (process.env.NODE_ENV !== "production" ? "FlowDesk <onboarding@resend.dev>" : undefined),
       to: email,
       subject: "Verify your email address for FlowDesk",
       html: `
@@ -34,15 +34,15 @@ export const sendVerificationEmail = async (email, verificationToken) => {
     });
 
     if (error) {
-      console.error("Resend error:", error);
+      console.error("Email delivery failed:", error.name);
       return false;
     }
 
-    console.log("Verification email sent:", data);
+    console.log("Verification email sent.");
     return true;
 
   } catch (error) {
-    console.error("Email error:", error);
+    console.error("Email delivery failed:", error.name);
     return false;
   }
 };
@@ -52,8 +52,8 @@ export const sendResetPasswordEmail = async (email, resetToken) => {
     const resend = getResendClient();
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
-    const { data, error } = await resend.emails.send({
-      from: "FlowDesk <onboarding@resend.dev>",
+    const { error } = await resend.emails.send({
+      from: process.env.EMAIL_FROM || (process.env.NODE_ENV !== "production" ? "FlowDesk <onboarding@resend.dev>" : undefined),
       to: email,
       subject: "Reset your password for FlowDesk",
       html: `
@@ -66,15 +66,15 @@ export const sendResetPasswordEmail = async (email, resetToken) => {
     });
 
     if (error) {
-      console.error("Resend error:", error);
+      console.error("Email delivery failed:", error.name);
       return false;
     }
 
-    console.log("Reset password email sent:", data);
+    console.log("Reset password email sent.");
     return true;
 
   } catch (error) {
-    console.error("Email error:", error);
+    console.error("Email delivery failed:", error.name);
     return false;
   }
 };
@@ -99,8 +99,8 @@ export const sendWorkspaceInvitationEmail = async ({
       timeZone: "UTC",
     }).format(expiresAt);
 
-    const { data, error } = await resend.emails.send({
-      from: "FlowDesk <onboarding@resend.dev>",
+    const { error } = await resend.emails.send({
+      from: process.env.EMAIL_FROM || (process.env.NODE_ENV !== "production" ? "FlowDesk <onboarding@resend.dev>" : undefined),
       to: email,
       subject: `You're invited to ${workspaceName} on FlowDesk`,
       html: `
@@ -113,14 +113,14 @@ export const sendWorkspaceInvitationEmail = async ({
     });
 
     if (error) {
-      console.error("Workspace invitation Resend error:", error);
+      console.error("Invitation delivery failed:", error.name);
       return false;
     }
 
-    console.log("Workspace invitation email sent:", data);
+    console.log("Workspace invitation email sent.");
     return true;
   } catch (error) {
-    console.error("Workspace invitation email error:", error);
+    console.error("Invitation delivery failed:", error.name);
     return false;
   }
 };

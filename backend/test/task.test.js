@@ -111,6 +111,12 @@ before(async () => {
   ({ default: Notification } = await import("../models/notification.js"));
   ({ default: workspaceRoutes } = await import("../routes/workspace.js")); ({ default: projectRoutes } = await import("../routes/project.js")); ({ default: taskRoutes } = await import("../routes/task.js"));
   Object.assign(originals, { userFindById: User.findById, workspaceFindById: Workspace.findById, projectFindById: Project.findById, taskFindById: Task.findById, taskFind: Task.find, taskFindOne: Task.findOne, taskCreate: Task.create, activityCreate: TaskActivity.create, activityFind: TaskActivity.find, commentCreate: TaskComment.create, commentFind: TaskComment.find, commentFindById: TaskComment.findById, notificationCreate: Notification.create });
+  originals.transaction = mongoose.connection.transaction;
+  mongoose.connection.transaction = async (callback) => callback({ testSession: true });
+  for (const model of [TaskActivity, TaskComment, Notification]) {
+    originals[model.modelName + "DeleteMany"] = model.deleteMany;
+    model.deleteMany = async () => ({ deletedCount: 0 });
+  }
   User.findById = async (userId) => users.get(id(userId)) ?? null;
   Workspace.findById = (workspaceId) => chain(() => workspaces.get(id(workspaceId)) ?? null);
   Project.findById = (projectId) => chain(() => projects.get(id(projectId)) ?? null);
@@ -137,6 +143,8 @@ beforeEach(() => {
   makeWorkspace(); makeWorkspace(IDS.otherWorkspace, [{ user: IDS.outsider, role: "owner" }]); makeProject();
 });
 after(async () => {
+  mongoose.connection.transaction = originals.transaction;
+  for (const model of [TaskActivity, TaskComment, Notification]) model.deleteMany = originals[model.modelName + "DeleteMany"];
   User.findById = originals.userFindById; Workspace.findById = originals.workspaceFindById; Project.findById = originals.projectFindById;
   Task.findById = originals.taskFindById; Task.find = originals.taskFind; Task.findOne = originals.taskFindOne; Task.create = originals.taskCreate;
   TaskActivity.create = originals.activityCreate;
@@ -395,4 +403,12 @@ test("meaningful task actions appear in activity history", async () => {
   assert.ok(response.body.activity.some((activity) => activity.action === "priority_changed"));
   assert.ok(response.body.activity.some((activity) => activity.action === "due_date_changed"));
   assert.ok(response.body.activity.some((activity) => activity.action === "comment_added"));
+});
+
+
+test("viewer cannot mutate a comment authored before demotion", async () => {
+  makeTask({ _id: IDS.task });
+  const comment = makeComment({ author: IDS.viewer });
+  assert.equal((await request("PATCH", `/api-v1/tasks/${IDS.task}/comments/${comment._id}`, IDS.viewer, { body: "Changed" })).status, 403);
+  assert.equal((await request("DELETE", `/api-v1/tasks/${IDS.task}/comments/${comment._id}`, IDS.viewer)).status, 403);
 });

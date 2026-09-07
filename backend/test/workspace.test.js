@@ -259,6 +259,8 @@ const apiRequest = async (method, path, { userId, body } = {}) => {
   };
 };
 
+const cleanupOriginals = [];
+let originalTransaction;
 before(async () => {
   ({ default: User } = await import("../models/user.js"));
   ({ default: Workspace } = await import("../models/workspace.js"));
@@ -268,6 +270,13 @@ before(async () => {
   ({ default: workspaceRoutes } = await import("../routes/workspace.js"));
   ({ default: invitationRoutes } = await import("../routes/invitation.js"));
 
+  originalTransaction = mongoose.connection.transaction;
+  mongoose.connection.transaction = async (callback) => callback({ testSession: true });
+  for (const path of ["task", "task-comment", "task-activity", "notification"]) {
+    const { default: model } = await import(`../models/${path}.js`);
+    cleanupOriginals.push([model, model.deleteMany]);
+    model.deleteMany = async () => ({ deletedCount: 0 });
+  }
   originalUserFindById = User.findById;
   originalUserFindOne = User.findOne;
   originalWorkspaceCreate = Workspace.create;
@@ -432,6 +441,8 @@ beforeEach(() => {
 });
 
 after(async () => {
+  mongoose.connection.transaction = originalTransaction;
+  for (const [model, original] of cleanupOriginals) model.deleteMany = original;
   User.findById = originalUserFindById;
   User.findOne = originalUserFindOne;
   Workspace.create = originalWorkspaceCreate;

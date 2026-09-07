@@ -44,6 +44,7 @@ taskSchema.index({ project: 1, status: 1, order: 1, _id: 1 });
 taskSchema.index({ workspace: 1, status: 1, createdAt: -1 });
 taskSchema.index({ workspace: 1, assignees: 1, status: 1, dueDate: 1 });
 taskSchema.index({ project: 1, priority: 1, dueDate: 1 });
+taskSchema.index({ dueDate: 1, status: 1 });
 
 const Task = mongoose.model("Task", taskSchema);
 

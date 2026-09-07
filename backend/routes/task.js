@@ -18,8 +18,8 @@ router.patch("/:taskId/subtasks/:subtaskId", authenticate, validateRequest({ par
 router.delete("/:taskId/subtasks/:subtaskId", authenticate, validateRequest({ params: taskSubtaskParamSchema }), loadTaskWorkspace, requireWorkspaceContentManager, deleteSubtask);
 router.get("/:taskId/comments", authenticate, validateRequest({ params: taskIdParamSchema }), loadTaskWorkspace, requireWorkspaceMember, listTaskComments);
 router.post("/:taskId/comments", authenticate, validateRequest({ params: taskIdParamSchema, body: taskCommentSchema }), loadTaskWorkspace, requireWorkspaceContentManager, createTaskComment);
-router.patch("/:taskId/comments/:commentId", authenticate, validateRequest({ params: taskCommentParamSchema, body: taskCommentSchema }), loadTaskWorkspace, requireWorkspaceMember, updateTaskComment);
-router.delete("/:taskId/comments/:commentId", authenticate, validateRequest({ params: taskCommentParamSchema }), loadTaskWorkspace, requireWorkspaceMember, deleteTaskComment);
+router.patch("/:taskId/comments/:commentId", authenticate, validateRequest({ params: taskCommentParamSchema, body: taskCommentSchema }), loadTaskWorkspace, requireWorkspaceContentManager, updateTaskComment);
+router.delete("/:taskId/comments/:commentId", authenticate, validateRequest({ params: taskCommentParamSchema }), loadTaskWorkspace, requireWorkspaceContentManager, deleteTaskComment);
 router.get("/:taskId/activity", authenticate, validateRequest({ params: taskIdParamSchema }), loadTaskWorkspace, requireWorkspaceMember, listTaskActivity);
 
 export default router;

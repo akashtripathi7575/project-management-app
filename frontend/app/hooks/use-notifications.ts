@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/fetch-util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   notificationApi,
@@ -35,6 +37,7 @@ export const useMarkNotificationReadMutation = () => {
   return useMutation({
     mutationFn: notificationApi.markRead,
     onSuccess: () => invalidateNotifications(queryClient),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not update notification.")),
   });
 };
 
@@ -43,6 +46,7 @@ export const useMarkAllNotificationsReadMutation = () => {
   return useMutation({
     mutationFn: notificationApi.markAllRead,
     onSuccess: () => invalidateNotifications(queryClient),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not update notification.")),
   });
 };
 
@@ -51,5 +55,6 @@ export const useDeleteNotificationMutation = () => {
   return useMutation({
     mutationFn: notificationApi.delete,
     onSuccess: () => invalidateNotifications(queryClient),
+    onError: (error) => toast.error(getApiErrorMessage(error, "Could not update notification.")),
   });
 };

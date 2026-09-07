@@ -1,0 +1,16 @@
+[Unit]
+Description=Generate FlowDesk due-soon notifications
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=flowdesk
+WorkingDirectory=/opt/flowdesk/backend
+EnvironmentFile=/etc/flowdesk/backend.env
+ExecStart=/usr/bin/node scripts/generate-due-notifications.js
+TimeoutStartSec=15min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

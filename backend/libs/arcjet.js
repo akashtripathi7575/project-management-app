@@ -1,5 +1,5 @@
 import arcjet, { shield, detectBot, tokenBucket, validateEmail } from "@arcjet/node";
-import { isSpoofedBot } from "@arcjet/inspect";
+
 
 
 const arcjetClient = arcjet({
@@ -11,7 +11,7 @@ const arcjetClient = arcjet({
     shield({ mode: "LIVE" }),
     // Create a bot detection rule
     detectBot({
-      mode: "DRY_RUN", // Set to "LIVE" in production
+      mode: process.env.NODE_ENV === "production" ? "LIVE" : "DRY_RUN",
       allow: [
         "CATEGORY:SEARCH_ENGINE",
         //"CATEGORY:MONITOR",

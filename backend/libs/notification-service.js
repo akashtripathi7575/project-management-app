@@ -1,3 +1,4 @@
+import Workspace from "../models/workspace.js";
 import Notification from "../models/notification.js";
 
 const idString = (value) => (value?._id ?? value)?.toString();
@@ -11,17 +12,22 @@ const logNotificationFailure = (error, input) => {
   });
 };
 
-const createNotification = async (input) => {
+const createNotification = async (input, { strict = false } = {}) => {
   try {
+    if (["task-assigned", "task-status-changed", "comment-added"].includes(input.type) && input.workspace) {
+      const workspace = await Workspace.findById(input.workspace);
+      if (!workspace?.members.some((member) => idString(member.user) === idString(input.recipient))) return null;
+    }
     return await Notification.create(input);
   } catch (error) {
     if (error?.code === 11000) return null;
     logNotificationFailure(error, input);
+    if (strict) throw error;
     return null;
   }
 };
 
-const createNotifications = async ({ recipients, excludeUsers = [], ...input }) => {
+const createNotifications = async ({ recipients, excludeUsers = [], strict = false, ...input }) => {
   const excluded = new Set(excludeUsers.map(idString).filter(Boolean));
   const uniqueRecipients = [
     ...new Map(
@@ -32,7 +38,7 @@ const createNotifications = async ({ recipients, excludeUsers = [], ...input }) 
   ];
 
   const notifications = await Promise.all(
-    uniqueRecipients.map((recipient) => createNotification({ ...input, recipient })),
+    uniqueRecipients.map((recipient) => createNotification({ ...input, recipient }, { strict })),
   );
 
   return notifications.filter(Boolean);

@@ -8,6 +8,7 @@ import {
   resetPasswordSchema,
 } from "../libs/validate-schema.js";
 import {
+  resendVerification,
   registerUser,
   loginUser,
   verifyEmail,
@@ -20,6 +21,7 @@ const router = express.Router();
 router.post(
   "/register",
   validateRequest({ body: registerSchema }),
+  resendVerification,
   registerUser,
 );
 
@@ -46,5 +48,7 @@ router.post(
   validateRequest({ body: resetPasswordSchema }),
   resetPassword,
 );
+
+router.post("/resend-verification", validateRequest({ body: forgotPasswordSchema }), resendVerification);
 
 export default router;

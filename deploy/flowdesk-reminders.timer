@@ -1,0 +1,11 @@
+[Unit]
+Description=Scan FlowDesk due dates every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+RandomizedDelaySec=30
+Unit=flowdesk-reminders.service
+
+[Install]
+WantedBy=timers.target

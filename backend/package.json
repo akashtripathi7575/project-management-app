@@ -7,7 +7,11 @@
     "test": "node --test",
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "notifications:due": "node scripts/generate-due-notifications.js"
+    "notifications:due": "node scripts/generate-due-notifications.js",
+    "lint": "eslint .",
+    "check:config": "node index.js --check-config",
+    "check:startup": "node index.js --check-startup",
+    "smoke:deployment": "node scripts/smoke-deployment.js"
   },
   "author": "",
   "license": "ISC",
@@ -27,6 +31,16 @@
     "zod-express-middleware": "^1.4.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.10.0",
+    "globals": "^17.12.0",
+    "mongodb-memory-server": "^11.2.0",
     "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=22.21.0 <23 || >=24.5.0"
+  },
+  "overrides": {
+    "qs": "^6.15.4"
   }
 }

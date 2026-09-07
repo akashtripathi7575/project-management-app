@@ -92,7 +92,7 @@ const workspaceSchema = new mongoose.Schema(
       ],
     },
   },
-  { timestamps: true },
+  { timestamps: true, optimisticConcurrency: true },
 );
 
 workspaceSchema.index({ "members.user": 1 });

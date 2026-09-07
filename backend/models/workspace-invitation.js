@@ -59,7 +59,7 @@ const workspaceInvitationSchema = new mongoose.Schema(
       default: null,
     },
   },
-  { timestamps: true },
+  { timestamps: true, optimisticConcurrency: true },
 );
 
 workspaceInvitationSchema.index(

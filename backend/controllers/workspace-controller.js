@@ -1,3 +1,8 @@
+import mongoose from "mongoose";
+import Task from "../models/task.js";
+import TaskComment from "../models/task-comment.js";
+import TaskActivity from "../models/task-activity.js";
+import Notification from "../models/notification.js";
 import Workspace from "../models/workspace.js";
 import WorkspaceInvitation from "../models/workspace-invitation.js";
 import Project from "../models/project.js";
@@ -46,9 +51,10 @@ const createWorkspace = async (req, res) => {
       workspace,
     });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (handleWorkspaceWriteError(error, res)) return;
 
-    console.error("Create workspace error:", error);
+    console.error("Create workspace error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -63,7 +69,8 @@ const getWorkspaces = async (req, res) => {
 
     res.status(200).json({ workspaces });
   } catch (error) {
-    console.error("Get workspaces error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Get workspaces error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -73,7 +80,8 @@ const getWorkspace = async (req, res) => {
     await populateWorkspaceUsers(req.workspace);
     res.status(200).json({ workspace: req.workspace });
   } catch (error) {
-    console.error("Get workspace error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Get workspace error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -97,21 +105,25 @@ const updateWorkspace = async (req, res) => {
       workspace,
     });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (handleWorkspaceWriteError(error, res)) return;
 
-    console.error("Update workspace error:", error);
+    console.error("Update workspace error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
 
 const deleteWorkspace = async (req, res) => {
   try {
-    await req.workspace.deleteOne();
-    await WorkspaceInvitation.deleteMany({ workspace: req.workspace._id });
-    await Project.deleteMany({ workspace: req.workspace._id });
+    await mongoose.connection.transaction(async (session) => {
+      const filter = { workspace: req.workspace._id };
+      for (const model of [TaskComment, TaskActivity, Task, Notification, WorkspaceInvitation, Project]) await model.deleteMany(filter, { session });
+      await req.workspace.deleteOne({ session });
+    });
     res.status(200).json({ message: "Workspace deleted successfully." });
   } catch (error) {
-    console.error("Delete workspace error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Delete workspace error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -121,7 +133,8 @@ const getWorkspaceMembers = async (req, res) => {
     await populateWorkspaceUsers(req.workspace);
     res.status(200).json({ members: req.workspace.members });
   } catch (error) {
-    console.error("Get workspace members error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Get workspace members error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };

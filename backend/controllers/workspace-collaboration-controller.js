@@ -129,13 +129,14 @@ const createWorkspaceInvitation = async (req, res) => {
       ...(process.env.NODE_ENV !== "production" ? { invitationUrl } : {}),
     });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (error?.code === 11000) {
       return res.status(409).json({
         message: "A pending invitation already exists for this email.",
       });
     }
 
-    console.error("Create workspace invitation error:", error);
+    console.error("Create workspace invitation error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -154,7 +155,8 @@ const listWorkspaceInvitations = async (req, res) => {
       invitations: invitations.map(serializeInvitation),
     });
   } catch (error) {
-    console.error("List workspace invitations error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("List workspace invitations error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -193,7 +195,8 @@ const revokeWorkspaceInvitation = async (req, res) => {
 
     res.status(200).json({ message: "Workspace invitation revoked." });
   } catch (error) {
-    console.error("Revoke workspace invitation error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Revoke workspace invitation error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -215,20 +218,24 @@ const previewWorkspaceInvitation = async (req, res) => {
 
     res.status(200).json({ invitation: serializeInvitation(invitation) });
   } catch (error) {
-    console.error("Preview workspace invitation error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Preview workspace invitation error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
 
 const acceptWorkspaceInvitation = async (req, res) => {
   const tokenHash = hashInvitationToken(req.params.token);
-  const session = await mongoose.startSession();
+  let session;
   let workspace;
   let acceptedInvitation;
   let rejection;
 
   try {
+    session = await mongoose.startSession();
     await session.withTransaction(async () => {
+      rejection = undefined;
+      acceptedInvitation = undefined;
       const invitation = await WorkspaceInvitation.findOne({ tokenHash })
         .select("+tokenHash")
         .session(session);
@@ -264,6 +271,12 @@ const acceptWorkspaceInvitation = async (req, res) => {
       workspace = await Workspace.findById(invitation.workspace).session(session);
       if (!workspace) {
         rejection = { status: 404, message: "Workspace not found." };
+        return;
+      }
+
+      const inviter = getWorkspaceMembership(workspace, invitation.invitedBy);
+      if (!inviter || !canInviteWorkspaceRole(inviter.role, invitation.role)) {
+        rejection = { status: 410, message: "The inviter no longer has permission. Request a new invitation." };
         return;
       }
 
@@ -304,10 +317,11 @@ const acceptWorkspaceInvitation = async (req, res) => {
       workspace,
     });
   } catch (error) {
-    console.error("Accept workspace invitation error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Accept workspace invitation error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   } finally {
-    await session.endSession();
+    if (session) await session.endSession();
   }
 };
 
@@ -364,7 +378,8 @@ const updateWorkspaceMemberRole = async (req, res) => {
       member: updatedMembership,
     });
   } catch (error) {
-    console.error("Update workspace member role error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Update workspace member role error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -405,7 +420,8 @@ const removeWorkspaceMember = async (req, res) => {
 
     res.status(200).json({ message: "Workspace member removed." });
   } catch (error) {
-    console.error("Remove workspace member error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Remove workspace member error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };

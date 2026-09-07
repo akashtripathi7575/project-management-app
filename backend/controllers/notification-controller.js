@@ -1,6 +1,6 @@
 import Notification from "../models/notification.js";
 
-const recipientFilter = (req) => ({ recipient: req.user._id });
+const recipientFilter = (req) => ({ recipient: req.user._id, isDeleted: { $ne: true } });
 
 const listNotifications = async (req, res) => {
   try {
@@ -33,7 +33,7 @@ const listNotifications = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("List notifications error:", error);
+    console.error("List notifications error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -46,7 +46,7 @@ const getUnreadNotificationCount = async (req, res) => {
     });
     res.status(200).json({ unreadCount: count });
   } catch (error) {
-    console.error("Unread notification count error:", error);
+    console.error("Unread notification count error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -72,7 +72,7 @@ const markNotificationRead = async (req, res) => {
       notification,
     });
   } catch (error) {
-    console.error("Mark notification read error:", error);
+    console.error("Mark notification read error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -88,13 +88,19 @@ const markAllNotificationsRead = async (req, res) => {
       updatedCount: result.modifiedCount,
     });
   } catch (error) {
-    console.error("Mark all notifications read error:", error);
+    console.error("Mark all notifications read error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
 
 const deleteNotification = async (req, res) => {
   try {
+    const filter = { _id: req.params.notificationId, ...recipientFilter(req) };
+    const existing = await Notification.findOne(filter);
+    if (existing?.type === "task-due-soon") {
+      await Notification.updateMany(filter, { $set: { isDeleted: true, isRead: true, title: "Deleted reminder", message: "Deleted reminder", link: null, actor: null } });
+      return res.json({ message: "Notification deleted successfully." });
+    }
     const notification = await Notification.findOneAndDelete({
       _id: req.params.notificationId,
       ...recipientFilter(req),
@@ -104,7 +110,7 @@ const deleteNotification = async (req, res) => {
     }
     res.status(200).json({ message: "Notification deleted successfully." });
   } catch (error) {
-    console.error("Delete notification error:", error);
+    console.error("Delete notification error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };

@@ -17,8 +17,9 @@ const addSubtask = async (req, res) => {
     await req.task.populate({ path: "subtasks.createdBy", select: "name email profilePicture" });
     res.status(201).json({ message: "Subtask created successfully.", subtask: req.task.subtasks.at(-1) });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (error?.name === "ValidationError") return res.status(400).json({ message: error.message });
-    console.error("Add subtask error:", error);
+    console.error("Add subtask error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -40,8 +41,9 @@ const updateSubtask = async (req, res) => {
     await req.task.populate({ path: "subtasks.createdBy", select: "name email profilePicture" });
     res.status(200).json({ message: "Subtask updated successfully.", subtask: findSubtask(req.task, req.params.subtaskId) });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (error?.name === "ValidationError") return res.status(400).json({ message: error.message });
-    console.error("Update subtask error:", error);
+    console.error("Update subtask error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -54,7 +56,8 @@ const deleteSubtask = async (req, res) => {
     await req.task.save();
     res.status(200).json({ message: "Subtask deleted successfully." });
   } catch (error) {
-    console.error("Delete subtask error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Delete subtask error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -64,7 +67,8 @@ const listTaskComments = async (req, res) => {
     const comments = await TaskComment.find({ task: req.task._id, workspace: req.workspace._id }).sort({ createdAt: 1, _id: 1 }).populate(authorPopulation);
     res.status(200).json({ comments });
   } catch (error) {
-    console.error("List task comments error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("List task comments error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -81,8 +85,9 @@ const createTaskComment = async (req, res) => {
     });
     res.status(201).json({ message: "Comment added successfully.", comment });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (error?.name === "ValidationError") return res.status(400).json({ message: error.message });
-    console.error("Create task comment error:", error);
+    console.error("Create task comment error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -111,8 +116,9 @@ const updateTaskComment = async (req, res) => {
     await comment.populate(authorPopulation);
     res.status(200).json({ message: "Comment updated successfully.", comment });
   } catch (error) {
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
     if (error?.name === "ValidationError") return res.status(400).json({ message: error.message });
-    console.error("Update task comment error:", error);
+    console.error("Update task comment error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -126,7 +132,8 @@ const deleteTaskComment = async (req, res) => {
     await comment.deleteOne();
     res.status(200).json({ message: "Comment deleted successfully." });
   } catch (error) {
-    console.error("Delete task comment error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("Delete task comment error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };
@@ -136,7 +143,8 @@ const listTaskActivity = async (req, res) => {
     const activity = await TaskActivity.find({ task: req.task._id, workspace: req.workspace._id }).sort({ createdAt: -1, _id: -1 }).populate(actorPopulation);
     res.status(200).json({ activity });
   } catch (error) {
-    console.error("List task activity error:", error);
+    if (error?.name === "VersionError") return res.status(409).json({ message: "This record changed. Refresh and try again." });
+    console.error("List task activity error:", { name: error?.name, code: error?.code });
     res.status(500).json({ message: "Internal server error." });
   }
 };

@@ -13,3 +13,7 @@ dist
 build
 .vite
 .cache
+
+# Environment variants may contain production credentials
+.env.*
+!.env.example

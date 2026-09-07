@@ -8,7 +8,7 @@ workspace-scoped project management, and task/Kanban workflows.
 ## Current features
 
 - Registration and login with server-side validation
-- JWT-protected API routes and dashboard access
+- JWT-protected API routes and dashboard access with server logout revocation
 - Email-verification and password-reset infrastructure through Resend
 - Session restoration and automatic logout after unauthorized API responses
 - Protected dashboard with a responsive, collapsible sidebar
@@ -26,19 +26,21 @@ workspace-scoped project management, and task/Kanban workflows.
 - Event-driven notification bell, filters, unread state, and notification history
 - Task-derived project progress with no stored or manually editable percentage
 
-Email-verification enforcement during login is intentionally disabled until a
-production Resend domain is configured. The email functionality remains in
-place; this is a deferred production configuration, not a removed feature.
+Production enforces email verification. Configure the verified sending domain before
+launch. See [DEPLOYMENT.md](DEPLOYMENT.md) for the complete rollout checklist.
+
+Account settings and dedicated archive management are implemented. Profile email
+is read-only; password changes require the current password and revoke all sessions.
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 22.21 or newer within 22.x, or Node.js 24.5+
 - npm
-- MongoDB running locally or a reachable MongoDB Atlas database
+- MongoDB replica set running locally or a reachable MongoDB Atlas database
 - An Arcjet key for the authentication endpoints
 - A Resend API key to send verification, reset, and workspace-invitation emails
 
-The repository was verified with Node.js 22 and npm 10.
+Use the Node version specified in package.json for development and deployment.
 
 ## Installation
 
@@ -436,8 +438,9 @@ Task assignees with current Workspace membership before notification creation,
 so removed users are ignored. A recipient-scoped key containing the Task and
 window prevents duplicate reminders from repeated scans.
 
-No queue or scheduler is installed. Developers can invoke one safe scan
-manually; an optional numeric argument overrides the window in hours:
+A host-managed scheduled command and systemd timer configuration are provided in
+`deploy/`; see [DEPLOYMENT.md](DEPLOYMENT.md) to enable them. You can also invoke
+one scan manually; an optional numeric argument overrides the window in hours:
 
 ```powershell
 cd backend
@@ -445,8 +448,8 @@ npm run notifications:due
 npm run notifications:due -- 48
 ```
 
-The command reports only aggregate scan counts. Production scheduling remains
-a deployment concern for a later phase.
+The command reports aggregate counts and exits nonzero on storage failures.
+Production timer activation remains an operator action.
 
 ## Notification frontend
 
@@ -481,7 +484,8 @@ npm run typecheck
 npm run build
 ```
 
-There is no lint command configured yet.
+Both folders support `npm run lint` and `npm test`. Frontend tests cover profile,
+password, and archive UI; GitHub Actions runs the checks on pushes and PRs.
 
 ## Project structure
 
@@ -498,10 +502,10 @@ FlowDesk/
 - Axios attaches the token as an `Authorization: Bearer ...` header.
 - The frontend restores a session by requesting `/api-v1/user/profile`.
 - A `401` API response clears the frontend session.
-- Logout clears the stored token and authenticated user state.
+- Logout revokes all account JWT sessions, clears cached data and synchronizes other tabs.
 - Resend's default onboarding sender is suitable only for its allowed test
   recipients. Configure a verified production domain before enforcing email
-  verification during login.
+  verification in development; production always enforces it.
 
 ## Arcjet and Atlas verification
 
@@ -541,3 +545,9 @@ FlowDesk/
   checklist and comment editing, activity generation, and viewer read-only
   rendering. Temporary Atlas records created for this checkpoint were removed
   after verification.
+
+## Pre-launch verification
+
+See [DEPLOYMENT.md](DEPLOYMENT.md), [SMOKE_TEST.md](SMOKE_TEST.md), and
+[BUILD_WARNINGS.md](BUILD_WARNINGS.md). Production builds require an explicit public
+HTTPS `VITE_API_URL`; run the development server for localhost testing.

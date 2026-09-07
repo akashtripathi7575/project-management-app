@@ -21,6 +21,10 @@ let User;
 let Workspace;
 let Project;
 let Task;
+let TaskComment;
+let TaskActivity;
+let Notification;
+const deletionCalls = [];
 let workspaceRoutes;
 let projectRoutes;
 let server;
@@ -96,7 +100,8 @@ const makeProject = (overrides = {}) => {
 
 const matches = (project, filter) => {
   if (id(project.workspace) !== id(filter.workspace)) return false;
-  if (filter.status && project.status !== filter.status) return false;
+  if (filter.status?.$ne && project.status === filter.status.$ne) return false;
+  if (typeof filter.status === "string" && project.status !== filter.status) return false;
   if (filter.$or && !filter.$or.some((entry) => {
     const [field, regex] = Object.entries(entry)[0];
     return regex.test(project[field]);
@@ -130,6 +135,15 @@ before(async () => {
   originals.projectFindById = Project.findById;
   ({ default: Task } = await import("../models/task.js"));
   originals.taskAggregate = Task.aggregate;
+  ({ default: TaskComment } = await import("../models/task-comment.js"));
+  ({ default: TaskActivity } = await import("../models/task-activity.js"));
+  ({ default: Notification } = await import("../models/notification.js"));
+  originals.transaction = mongoose.connection.transaction;
+  mongoose.connection.transaction = async (callback) => callback({ testSession: true });
+  for (const model of [Task, TaskComment, TaskActivity, Notification]) {
+    originals[model.modelName] = model.deleteMany;
+    model.deleteMany = async (filter, options) => { deletionCalls.push({ model: model.modelName, filter, options }); return { deletedCount: 1 }; };
+  }
 
   User.findById = async (userId) => users.get(id(userId)) ?? null;
   Workspace.findById = (workspaceId) => query(() => workspaces.get(id(workspaceId)) ?? null);
@@ -166,7 +180,7 @@ before(async () => {
 });
 
 beforeEach(() => {
-  users.clear(); workspaces.clear(); projects.clear();
+  users.clear(); workspaces.clear(); projects.clear(); deletionCalls.length = 0;
   for (const [role, userId] of Object.entries(IDS).slice(0, 5)) {
     users.set(userId, { _id: userId, name: role, email: `${role}@example.com` });
   }
@@ -181,6 +195,8 @@ after(async () => {
   Project.find = originals.projectFind;
   Project.findById = originals.projectFindById;
   Task.aggregate = originals.taskAggregate;
+  mongoose.connection.transaction = originals.transaction;
+  for (const model of [Task, TaskComment, TaskActivity, Notification]) model.deleteMany = originals[model.modelName];
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
@@ -356,4 +372,35 @@ test("deleting a project leaves workspace membership unchanged", async () => {
   const before = workspaces.get(IDS.workspace).members.map((member) => ({ ...member }));
   await request("DELETE", `/api-v1/projects/${IDS.project}`, IDS.owner);
   assert.deepEqual(workspaces.get(IDS.workspace).members, before);
+});
+
+
+test("archive listing excludes archived projects by default and stays workspace scoped", async () => {
+  makeProject({ _id: IDS.project, status: "archived" });
+  makeProject({ _id: "707f1f77bcf86cd799439029", workspace: IDS.otherWorkspace, status: "archived" });
+  const normal = await request("GET", `/api-v1/workspaces/${IDS.workspace}/projects`, IDS.viewer);
+  assert.equal(normal.body.projects.length, 0);
+  const archived = await request("GET", `/api-v1/workspaces/${IDS.workspace}/projects?status=archived`, IDS.viewer);
+  assert.equal(archived.body.projects.length, 1);
+  assert.equal(archived.body.projects[0]._id, IDS.project);
+});
+
+for (const role of ["owner", "admin", "member", "viewer", "outsider"]) {
+  test(`${role} archive restore obeys existing permissions`, async () => {
+    makeProject({ _id: IDS.project, status: "archived" });
+    const result = await request("PATCH", `/api-v1/projects/${IDS.project}`, IDS[role], { status: "active" });
+    assert.equal(result.status, ["viewer", "outsider"].includes(role) ? 403 : 200);
+  });
+}
+
+test("permanent project deletion cleans child records inside the transaction", async () => {
+  makeProject({ _id: IDS.project, status: "archived" });
+  const result = await request("DELETE", `/api-v1/projects/${IDS.project}`, IDS.owner);
+  assert.equal(result.status, 200);
+  assert.equal(deletionCalls.length, 4);
+  for (const call of deletionCalls) {
+    assert.equal(id(call.filter.workspace), IDS.workspace);
+    assert.equal(id(call.filter.project ?? call.filter["relatedEntity.project"]), IDS.project);
+    assert.equal(call.options.session.testSession, true);
+  }
 });

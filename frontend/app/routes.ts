@@ -11,6 +11,8 @@ export default [
         route("verify-email", "routes/auth/verify-email.tsx"),
     ]),
     layout("routes/dashboard/dashboard-layout.tsx", [
+        route("dashboard/settings", "routes/dashboard/settings.tsx"),
+        route("dashboard/archived", "routes/dashboard/archived.tsx"),
         route("dashboard", "routes/dashboard/dashboard.tsx"),
         route("dashboard/workspaces", "routes/dashboard/workspaces.tsx"),
         route("dashboard/members", "routes/dashboard/members.tsx"),

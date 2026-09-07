@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@/types";
 import type { FC, ReactNode } from "react";
 import { createContext, useContext, useCallback, useEffect, useState } from "react";
-import { fetchData } from "@/lib/fetch-util";
+import { fetchData, postData } from "@/lib/fetch-util";
+import { toast } from "sonner";
 
 interface AuthContextType {
   user: User | null;
@@ -9,11 +11,13 @@ interface AuthContextType {
   isLoading: boolean;
   login: (token: string, user: User) => void;
   logout: () => void;
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -45,21 +49,31 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const handleForceLogout = () => {
       localStorage.removeItem("token");
       setUser(null);
+      queryClient.clear();
     };
 
     window.addEventListener("Force-logout", handleForceLogout);
-    return () => window.removeEventListener("Force-logout", handleForceLogout);
-  }, []);
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "token") { queryClient.clear(); window.location.reload(); }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => { window.removeEventListener("Force-logout", handleForceLogout); window.removeEventListener("storage", handleStorage); };
+  }, [queryClient]);
 
   const login = useCallback((token: string, userData: User) => {
     localStorage.setItem("token", token);
     setUser(userData);
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try { await postData("/user/logout", {}); }
+    catch (error) {
+      if ((error as { response?: { status?: number } }).response?.status !== 401) toast.error("Signed out locally. Server session revocation failed; retry when connected or change your password.");
+    }
     localStorage.removeItem("token");
     setUser(null);
-  }, []);
+    queryClient.clear();
+  }, [queryClient]);
 
   const values: AuthContextType = {
     user,
@@ -67,6 +81,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     isLoading,
     login,
     logout,
+    updateUser: setUser,
   };
 
   return (

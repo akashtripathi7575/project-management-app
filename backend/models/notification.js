@@ -63,13 +63,14 @@ const notificationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 500,
-      match: [/^\/(?!\/)/, "Notification links must be internal paths."],
+      validate: { validator: (value) => value == null || (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") && ![...value].some((char) => char.charCodeAt(0) <= 32)), message: "Notification links must be internal paths." },
       default: null,
     },
     relatedEntity: {
       type: relatedEntitySchema,
       default: undefined,
     },
+    isDeleted: { type: Boolean, default: false },
     isRead: {
       type: Boolean,
       default: false,

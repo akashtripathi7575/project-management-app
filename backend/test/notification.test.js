@@ -14,6 +14,7 @@ const IDS = {
 };
 
 let User;
+let Workspace;
 let Notification;
 let Task;
 let createNotification;
@@ -33,6 +34,7 @@ const id = (value) => (value?._id ?? value)?.toString();
 const tokenFor = (userId) => jwt.sign({ userId }, process.env.JWT_SECRET);
 
 const matches = (notification, filter) => {
+  if (filter.isDeleted?.$ne && notification.isDeleted === true) return false;
   if (filter._id && id(notification._id) !== id(filter._id)) return false;
   if (filter.recipient && id(notification.recipient) !== id(filter.recipient)) return false;
   if (filter.isRead !== undefined && notification.isRead !== filter.isRead) return false;
@@ -91,6 +93,9 @@ const request = async (method, path, userId) => {
 };
 
 before(async () => {
+  ({ default: Workspace } = await import("../models/workspace.js"));
+  originals.workspaceFindById = Workspace.findById;
+  Workspace.findById = async () => ({ members: [IDS.user, IDS.otherUser, IDS.actor].map((user) => ({ user })) });
   ({ default: User } = await import("../models/user.js"));
   ({ default: Notification } = await import("../models/notification.js"));
   ({ default: Task } = await import("../models/task.js"));
@@ -177,6 +182,7 @@ beforeEach(() => {
 });
 
 after(async () => {
+  Workspace.findById = originals.workspaceFindById;
   User.findById = originals.userFindById;
   Notification.create = originals.notificationCreate;
   Notification.find = originals.notificationFind;
@@ -355,4 +361,23 @@ test("deletion affects only the authenticated recipient", async () => {
   assert.equal((await request("DELETE", `/api-v1/notifications/${id(own._id)}`, IDS.user)).status, 200);
   assert.equal(notifications.has(id(own._id)), false);
   assert.equal(notifications.has(id(other._id)), true);
+});
+
+
+test("due reminders skip archived or missing projects", async () => {
+  dueTasks = [{ _id: "807f1f77bcf86cd799439051", title: "Archived task", project: { _id: "707f1f77bcf86cd799439051", status: "archived" }, assignees: [IDS.user], workspace: { _id: IDS.workspace, members: [{ user: IDS.user }] } }];
+  const result = await generateDueSoonNotifications();
+  assert.equal(result.notificationsCreated, 0);
+  dueTasks[0].project = null;
+  assert.equal((await generateDueSoonNotifications()).notificationsCreated, 0);
+});
+
+test("scheduled reminder failures propagate while ordinary events remain best effort", async () => {
+  const original = Notification.create;
+  Notification.create = async () => { throw new Error("database unavailable"); };
+  try {
+    dueTasks = [{ _id: "807f1f77bcf86cd799439051", title: "Pending task", project: { _id: "707f1f77bcf86cd799439051", status: "active" }, assignees: [IDS.user], workspace: { _id: IDS.workspace, members: [{ user: IDS.user }] } }];
+    await assert.rejects(generateDueSoonNotifications({ strict: true }), /database unavailable/);
+    assert.equal((await generateDueSoonNotifications()).notificationsCreated, 0);
+  } finally { Notification.create = original; }
 });

@@ -1,3 +1,4 @@
+import { getSafeRedirectPath } from "@/lib/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { useNavigate } from "react-router";
@@ -42,7 +43,7 @@ export default function NotificationsPage() {
 
   const openNotification = (notificationId: string, isRead: boolean, link?: string | null) => {
     if (!isRead) markRead.mutate(notificationId);
-    if (link) navigate(link);
+    if (link) navigate(getSafeRedirectPath(link));
   };
 
   const pagination = query.data?.pagination;

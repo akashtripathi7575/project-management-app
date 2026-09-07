@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { getApiErrorMessage, postData } from "@/lib/fetch-util";
 import { SignInSchema } from "@/lib/schema";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -16,6 +18,7 @@ import { PasswordInput } from "@/components/auth/password-input";
 type SignInFormData = z.infer<typeof SignInSchema>;
 
 const SignIn = () => {
+  const [resending, setResending] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
@@ -92,6 +95,15 @@ const SignIn = () => {
             </form>
           </Form>
 
+          <Button className="mt-3 w-full" variant="ghost" disabled={resending} onClick={async () => {
+            if (!await form.trigger("email")) return;
+            setResending(true);
+            try {
+              const result = await postData<{ message: string }>("/auth/resend-verification", { email: form.getValues("email") });
+              toast.success(result.message);
+            } catch (error) { toast.error(getApiErrorMessage(error)); }
+            finally { setResending(false); }
+          }}>{resending ? "Sending..." : "Resend verification email"}</Button>
           <CardFooter className="mt-5 flex items-center justify-center px-0">
             <div className="flex items-center justify-center">
               <p className="text-sm text-muted-foreground">Don&apos;t have an account? <Link className="font-medium text-blue-600 hover:underline" to={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}>Sign up</Link></p>
