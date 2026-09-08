@@ -13,6 +13,7 @@ dist
 build
 .vite
 .cache
+.vercel/
 
 # Environment variants may contain production credentials
 .env.*

@@ -1,6 +1,7 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 
 export default [
+    route("health", "routes/health.ts"),
     index("routes/root/home.tsx"),
     route("invitations/:token", "routes/invitations/invitation.tsx"),
     layout("routes/auth/auth-layout.tsx", [

@@ -5,14 +5,14 @@ const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api-v1";
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000,
+  timeout: 120000,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
   if (token) {
     config.headers["Authorization"] = `Bearer ${token}`;
   }
@@ -22,7 +22,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && typeof window !== "undefined") {
       window.dispatchEvent(new Event("Force-logout"));
     }
     return Promise.reject(error);
@@ -59,6 +59,7 @@ const getApiErrorMessage = (
   fallback = "Something went wrong. Please try again.",
 ) => {
   const apiError = error as AxiosError<{ message?: string }>;
+  if (apiError.code === "ECONNABORTED" || apiError.code === "ERR_NETWORK") return "The server may be waking up or temporarily unreachable. Please wait a moment and try again.";
   return apiError.response?.data?.message || fallback;
 };
 

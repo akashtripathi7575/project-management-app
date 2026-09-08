@@ -11,7 +11,7 @@ const AuthLayout = () => {
   const redirectTo = getSafeRedirectPath(requestedRedirect);
 
   if (isLoading) {
-    return <AuthShell compact={location.pathname === "/sign-up"}><p className="text-center text-sm text-muted-foreground">Restoring your session...</p></AuthShell>;
+    return <AuthShell compact={location.pathname === "/sign-up"}><p role="status" className="text-center text-sm text-muted-foreground">Restoring your session. The free server may take up to two minutes to wake up.</p></AuthShell>;
   }
 
   if(isAuthenticated) {

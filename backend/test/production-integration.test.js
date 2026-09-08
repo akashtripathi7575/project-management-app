@@ -17,7 +17,7 @@ import { cleanupExpiredTokens } from "../libs/token-cleanup.js";
 import { createNotification } from "../libs/notification-service.js";
 
 process.env.JWT_SECRET = "integration-only-secret-for-local-test";
-process.env.ARCJET_KEY = "ajkey_test";
+process.env.REMINDER_TRIGGER_SECRET = "c".repeat(64);
 let replica, server, base, owner, workspace, project, task;
 before(async () => {
   replica = await MongoMemoryReplSet.create({ replSet: { count: 1 }, binary: { version: "7.0.14" } });

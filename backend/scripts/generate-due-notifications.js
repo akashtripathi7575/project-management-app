@@ -1,10 +1,8 @@
 import "dotenv/config";
 import "../models/workspace.js";
 import "../models/project.js";
-import Notification from "../models/notification.js";
-import { cleanupExpiredTokens } from "../libs/token-cleanup.js";
 import mongoose from "mongoose";
-import { generateDueSoonNotifications } from "../libs/due-notification-service.js";
+import { runDueReminders } from "../libs/run-due-reminders.js";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -20,10 +18,7 @@ if (!process.env.MONGODB_URI) {
 } else {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000, autoIndex: !dryRun, autoCreate: !dryRun });
-    if (!dryRun) await Notification.init();
-    if (!dryRun) console.log(JSON.stringify({ event: "token-cleanup", ...await cleanupExpiredTokens() }));
-    const result = await generateDueSoonNotifications({ reminderWindowHours, strict: true, dryRun });
-    console.log(JSON.stringify({ event: "due-scan-complete", ...result }));
+    await runDueReminders({ reminderWindowHours, dryRun });
   } catch (error) {
     console.error("Due-soon notification scan failed.", {
       name: error?.name,

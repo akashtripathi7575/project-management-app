@@ -19,7 +19,7 @@ let originalProtect;
 
 before(async () => {
   ({ default: User } = await import("../models/user.js"));
-  ({ default: aj } = await import("../libs/arcjet.js"));
+  ({ default: aj } = await import("../libs/abuse-protection.js"));
   ({ default: authenticate } = await import("../middleware/auth.js"));
   ({ loginUser } = await import("../controllers/auth-controller.js"));
   ({ loginSchema, registerSchema } = await import("../libs/validate-schema.js"));

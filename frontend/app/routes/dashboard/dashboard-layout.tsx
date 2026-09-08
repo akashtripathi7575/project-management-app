@@ -40,7 +40,7 @@ const DashboardLayout = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Loading...</p>
+        <p role="status" className="text-muted-foreground">Connecting to FlowDesk. The free server may take up to two minutes to wake up.</p>
       </div>
     );
   }

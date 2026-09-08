@@ -6,9 +6,10 @@ Use real HTTPS URLs. Never paste tokens/passwords into tickets or screenshots.
 
 ## Before creating data
 
-1. On the backend host run `npm run check:config`, then `npm run check:startup`.
-   The second command connects to MongoDB, checks replica-set support/indexes,
-   disconnects and exits; it does not send email or start a listener.
+1. Render Free has no shell. Inspect startup logs for successful configuration,
+   replica-set and index initialization; check the public `/health` returns 200.
+   If using another host with a shell, `npm run check:config` and
+   `npm run check:startup` are available. Never paste production env into chat.
 2. Run `npm run smoke:deployment -- https://YOUR_APP https://YOUR_API/api-v1`
    from `backend`. It checks health, direct frontend routes, security headers,
    unauthenticated API denials and CORS without creating data or sending email.
@@ -51,12 +52,13 @@ Use real HTTPS URLs. Never paste tokens/passwords into tickets or screenshots.
     and dashboard counts and appears in Archived with accurate task progress.
 16. **Restore:** Restore from Archived; status becomes active, and it reappears
     in normal project views. Viewer restore must fail.
-17. **Reminders:** While the test task is incomplete, run
-    `npm run notifications:due -- --dry-run` on the backend host. It reports
-    candidates without writes. Run `npm run notifications:due` twice; B should
+17. **Reminders:** While the test task is incomplete, open GitHub Actions >
+    Due-soon reminders > Run workflow and leave `dry_run=true`. It reports
+    candidates without writes. Dispatch twice with `dry_run=false`; B should
     receive one due-soon notification. Delete that notification and run again:
     it must not reappear. Archived projects should produce no reminders.
-18. **Scheduler:** Activate the platform job/timer and inspect the next scheduled
+18. **Scheduler:** Set repository variable `REMINDERS_ENABLED=true` after adding
+    the two required Actions secrets. Inspect the next scheduled
     run's aggregate logs and exit code. Confirm failure alerts are configured.
 19. **Permanent deletion:** Archive again; cancel deletion once and verify the
     project remains. Then confirm deletion as A. Project/task URLs must be
@@ -73,6 +75,15 @@ Use real HTTPS URLs. Never paste tokens/passwords into tickets or screenshots.
 23. **Cleanup:** Delete both temporary workspaces and dispose of test accounts
     through an authorized database/operator procedure. Check there are no child
     records left. Preserve only pass/fail results, versions and timestamps.
+
+24. **Cold start:** After the Render service has slept, open a saved authenticated
+    session. Loading should allow up to two minutes; transient failure must preserve
+    its token and offer Retry connection. Confirm the separate invalid-token case
+    still signs out. Verify production API requests from a Vercel preview origin
+    are not allowed by CORS. Vercel's stable production origin must work.
+
+The reminder endpoint must return 404 without the dedicated secret (including GET).
+Use only the GitHub workflow for authenticated tests; never put its secret in a URL.
 
 Repository integration tests use an isolated temporary MongoDB replica set and
 test identities. They do not verify Resend DNS, inbox delivery, your hosting,

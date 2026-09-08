@@ -1,0 +1,32 @@
+name: Due-soon reminders
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Count eligible reminders without writing to the database
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: flowdesk-production-reminders
+  cancel-in-progress: false
+jobs:
+  remind:
+    # Opt in only after manual deployment. Forks do not automatically run jobs.
+    if: vars.REMINDERS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Trigger existing reminder job
+        env:
+          FLOWDESK_BACKEND_URL: ${{ secrets.FLOWDESK_BACKEND_URL }}
+          REMINDER_TRIGGER_SECRET: ${{ secrets.REMINDER_TRIGGER_SECRET }}
+          REMINDER_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+        run: node deploy/trigger-reminders.mjs

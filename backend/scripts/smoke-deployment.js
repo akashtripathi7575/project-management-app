@@ -8,7 +8,7 @@ for (const value of [frontend, api]) {
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) throw new Error("Remote smoke tests require HTTPS.");
 }
 async function check(path, expected, options = {}) {
-  const result = await fetch(path, { redirect: "manual", signal: AbortSignal.timeout(15000), ...options });
+  const result = await fetch(path, { redirect: "manual", signal: AbortSignal.timeout(120000), ...options });
   assert.equal(result.status, expected, `Unexpected HTTP status for ${new URL(path).pathname}`);
   return result;
 }

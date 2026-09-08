@@ -37,7 +37,7 @@ is read-only; password changes require the current password and revoke all sessi
 - Node.js 22.21 or newer within 22.x, or Node.js 24.5+
 - npm
 - MongoDB replica set running locally or a reachable MongoDB Atlas database
-- An Arcjet key for the authentication endpoints
+- No paid protection service: authentication abuse limits run locally
 - A Resend API key to send verification, reset, and workspace-invitation emails
 
 Use the Node version specified in package.json for development and deployment.
@@ -76,8 +76,7 @@ Replace the placeholder values in `backend/.env`. Never commit either real
 | `FRONTEND_URL` | Allowed CORS origin and base URL used in email links |
 | `MONGODB_URI` | Local MongoDB or Atlas connection string |
 | `JWT_SECRET` | Long private value used to sign authentication tokens |
-| `ARCJET_ENV` | Arcjet environment, normally `development` locally |
-| `ARCJET_KEY` | Arcjet site key used by authentication protection |
+| `REMINDER_TRIGGER_SECRET` | Dedicated production secret shared with GitHub Actions |
 | `RESEND_API` | Resend API key used by verification, reset, and invitation emails |
 
 ### Frontend variables
@@ -507,11 +506,11 @@ FlowDesk/
   recipients. Configure a verified production domain before enforcing email
   verification in development; production always enforces it.
 
-## Arcjet and Atlas verification
+## Historical Arcjet and Atlas verification
 
-- `ARCJET_KEY` is loaded from `backend/.env`; it is never committed.
-- Arcjet remains applied to registration, login, and forgot-password. Workspace
-  endpoints use JWT authentication plus workspace role authorization.
+These are historical development results, not verification of your future deployment.
+The $0 deployment replaces Arcjet with local rate limits and retains workspace
+JWT/role authorization. See [DEPLOYMENT.md](DEPLOYMENT.md) for current configuration.
 - A Phase 1 live smoke request reached Arcjet successfully for registration
   and login. This confirms initialization and request handling, but is not a
   comprehensive rate-limit or bot-detection test.

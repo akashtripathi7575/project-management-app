@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import { profileSchema, changePasswordSchema } from "../libs/account-schema.js";
-import aj from "../libs/arcjet.js";
+import aj from "../libs/abuse-protection.js";
 import User from "../models/user.js";
 
 // ─── Get Profile ─────────────────────────────────────────────────────

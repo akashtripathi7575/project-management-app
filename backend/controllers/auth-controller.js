@@ -4,7 +4,7 @@ import User from "../models/user.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { sendVerificationEmail, sendResetPasswordEmail } from "../libs/send-email.js";
-import aj from "../libs/arcjet.js";
+import aj from "../libs/abuse-protection.js";
 
 // ─── Register ────────────────────────────────────────────────────────
 const registerUser = async (req, res) => {
@@ -13,7 +13,7 @@ const registerUser = async (req, res) => {
     const email = req.body.email.trim().toLowerCase();
 
     const decision = await aj.protect(req, { email, requested: 1 });
-    console.log("Arcjet decision:", decision.conclusion);
+    console.log("Abuse protection decision:", decision.conclusion);
 
     if (decision.isDenied()) {
       if (decision.reason.isRateLimit()) {
@@ -29,7 +29,7 @@ const registerUser = async (req, res) => {
     }
 
     if (decision.isErrored()) {
-      console.error("Arcjet error:", decision.reason.message);
+      console.error("Abuse protection unavailable.");
       if (process.env.NODE_ENV === "production") {
         return res.status(500).json({ message: "Service unavailable. Please try again later." });
       }
@@ -92,7 +92,7 @@ const loginUser = async (req, res) => {
     const email = req.body.email.trim().toLowerCase();
 
     const decision = await aj.protect(req, { email, requested: 1 });
-    console.log("Arcjet decision:", decision.conclusion);
+    console.log("Abuse protection decision:", decision.conclusion);
 
     if (decision.isDenied()) {
       if (decision.reason.isRateLimit()) {
@@ -102,7 +102,7 @@ const loginUser = async (req, res) => {
     }
 
     if (decision.isErrored()) {
-      console.error("Arcjet error:", decision.reason.message);
+      console.error("Abuse protection unavailable.");
       if (process.env.NODE_ENV === "production") {
         return res.status(500).json({ message: "Service unavailable." });
       }
@@ -153,7 +153,7 @@ const forgotPassword = async (req, res) => {
     const email = req.body.email.trim().toLowerCase();
 
     const decision = await aj.protect(req, { email, requested: 1 });
-    console.log("Arcjet decision:", decision.conclusion);
+    console.log("Abuse protection decision:", decision.conclusion);
 
     if (decision.isDenied()) {
       if (decision.reason.isRateLimit()) {

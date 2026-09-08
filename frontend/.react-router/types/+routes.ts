@@ -14,6 +14,9 @@ type Pages = {
   "/": {
     params: {};
   };
+  "/health": {
+    params: {};
+  };
   "/invitations/:token": {
     params: {
       "token": string;
@@ -88,7 +91,11 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/invitations/:token" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard/settings" | "/dashboard/archived" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/projects" | "/dashboard/my-tasks" | "/dashboard/notifications" | "/dashboard/tasks/:taskId" | "/dashboard/projects/:projectId" | "/dashboard/projects/:projectId/settings" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+    page: "/" | "/health" | "/invitations/:token" | "/sign-in" | "/sign-up" | "/forgot-password" | "/reset-password" | "/verify-email" | "/dashboard/settings" | "/dashboard/archived" | "/dashboard" | "/dashboard/workspaces" | "/dashboard/members" | "/dashboard/projects" | "/dashboard/my-tasks" | "/dashboard/notifications" | "/dashboard/tasks/:taskId" | "/dashboard/projects/:projectId" | "/dashboard/projects/:projectId/settings" | "/dashboard/workspaces/:workspaceId" | "/dashboard/workspaces/:workspaceId/settings";
+  };
+  "routes/health.ts": {
+    id: "routes/health";
+    page: "/health";
   };
   "routes/root/home.tsx": {
     id: "routes/root/home";
@@ -182,6 +189,7 @@ type RouteFiles = {
 
 type RouteModules = {
   "root": typeof import("./app/root.tsx");
+  "routes/health": typeof import("./app/routes/health.ts");
   "routes/root/home": typeof import("./app/routes/root/home.tsx");
   "routes/invitations/invitation": typeof import("./app/routes/invitations/invitation.tsx");
   "routes/auth/auth-layout": typeof import("./app/routes/auth/auth-layout.tsx");

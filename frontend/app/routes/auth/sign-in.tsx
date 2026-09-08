@@ -42,7 +42,7 @@ const SignIn = () => {
         navigate(redirectTo, { replace: true });
       },
       onError: (error: any) => {
-        const errorMessage = error?.response?.data?.message || "An error occurred during sign in.";
+        const errorMessage = getApiErrorMessage(error, "An error occurred during sign in.");
         toast.error(errorMessage);
       },
     });
@@ -94,6 +94,7 @@ const SignIn = () => {
               </Button>
             </form>
           </Form>
+          {isPending && <p role="status" className="mt-3 text-sm text-muted-foreground">The free server may take up to two minutes to wake up.</p>}
 
           <Button className="mt-3 w-full" variant="ghost" disabled={resending} onClick={async () => {
             if (!await form.trigger("email")) return;

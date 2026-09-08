@@ -14,7 +14,7 @@ const id = "507f1f77bcf86cd799439011";
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 before(async () => {
   ({ default: User } = await import("../models/user.js"));
-  ({ default: aj } = await import("../libs/arcjet.js"));
+  ({ default: aj } = await import("../libs/abuse-protection.js"));
   const { default: routes } = await import("../routes/user.js");
   for (const name of ["findById", "findOne", "findOneAndUpdate", "updateOne"]) originals[name] = User[name];
   originals.protect = aj.protect;
@@ -95,9 +95,9 @@ test("verification and reset consume hashed unexpired tokens atomically and reje
   }
 });
 test("production config requires secure URL, sender, secrets and email delivery config", () => {
-  const valid = { NODE_ENV: "production", MONGODB_URI: "mongodb://db/flowdesk", JWT_SECRET: "x".repeat(40), FRONTEND_URL: "https://app.example.com", ARCJET_KEY: "configured", RESEND_API: "configured", EMAIL_FROM: "FlowDesk <mail@example.com>" };
+  const valid = { NODE_ENV: "production", MONGODB_URI: "mongodb://db/flowdesk", JWT_SECRET: "x".repeat(40), FRONTEND_URL: "https://app.example.com", REMINDER_TRIGGER_SECRET: "a".repeat(64), RESEND_API: "configured", EMAIL_FROM: "FlowDesk <mail@example.com>" };
   assert.doesNotThrow(() => validateEnvironment(valid));
-  for (const override of [{ FRONTEND_URL: "http://app.example.com" }, { EMAIL_FROM: "onboarding@resend.dev" }, { JWT_SECRET: "short" }, { RESEND_API: "" }, { ARCJET_ENV: "development" }]) {
+  for (const override of [{ FRONTEND_URL: "http://app.example.com" }, { EMAIL_FROM: "onboarding@resend.dev" }, { JWT_SECRET: "short" }, { RESEND_API: "" }, { REMINDER_TRIGGER_SECRET: "" }, { REMINDER_TRIGGER_SECRET: "short" }, { JWT_SECRET: "a".repeat(64) }]) {
     assert.throws(() => validateEnvironment({ ...valid, ...override }));
   }
 });

@@ -23,3 +23,14 @@ the warning without changing the component behavior. No warning filter was added
 Run the build with a public HTTPS `VITE_API_URL` ending in `/api-v1`. A missing or
 localhost URL now fails the production build deliberately. Vite embeds public
 environment values at build time; see [Vite's environment documentation](https://vite.dev/guide/env-and-mode).
+
+The free-tier adapter dependency installation also resolves Zod's current compatible
+version. Two Rollup notices identify `@__PURE__` text in Zod comments in
+`v4/core/regexes.js` and `v4/core/util.js`. These are explanatory comments, not valid
+optimization annotations at those locations. Rollup removes the comments, not the
+validation code. Client/SSR builds and tests pass; no warning filter or vendor patch
+is applied. These two dependency notices are harmless.
+
+The Vercel adapter's transitive AJV 8.6.3 has an advisory. The narrow
+`ajv@8.6.3` override resolves a patched compatible 8.x version, verified by the
+Vercel-preset build and dependency audit. It does not replace ESLint's AJV 6.x.
